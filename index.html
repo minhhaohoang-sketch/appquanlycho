@@ -6,7 +6,11 @@
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Tem xe chợ</title>
+<title>Quản lý chợ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Quản lý chợ">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -103,12 +107,12 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-br
 </style>
 </head>
 <body>
-<header><b id="ttl">🅿️ Tem xe chợ</b><select id="choSel" hidden></select><span id="chip" class="off">Chưa cài đặt</span></header>
+<header><b id="ttl">🛒 QUẢN LÝ CHỢ</b><select id="choSel" hidden></select><span id="chip" class="off">Chưa cài đặt</span></header>
 <main>
   <!-- MÀN HÌNH ĐẦU (máy chưa cài) -->
   <section id="v-welcome" class="view">
     <div class="card" style="text-align:center;margin-top:40px">
-      <div style="font-size:52px">🅿️</div><b style="font-size:22px">Tem xe chợ</b>
+      <div style="font-size:52px">🛒</div><b style="font-size:22px">QUẢN LÝ CHỢ</b>
       <div class="flex" style="margin-top:18px"><button id="wBtn" class="btn">Quản trị</button></div>
       <div id="wForm" hidden style="text-align:left">
         <label>Link Apps Script (kết thúc bằng /exec)</label><input id="wUrl" type="text" autocomplete="off" autocapitalize="off">
@@ -125,7 +129,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-br
   <!-- ĐĂNG NHẬP BẰNG PIN -->
   <section id="v-login" class="view">
     <div class="card" style="text-align:center;margin-top:40px">
-      <div style="font-size:52px">🅿️</div><b style="font-size:22px" id="lgTitle">Tem xe chợ</b>
+      <div style="font-size:52px">🛒</div><b style="font-size:22px" id="lgTitle">QUẢN LÝ CHỢ</b>
       <div style="text-align:left">
         <label>Nhập PIN của bạn</label><input id="lgPin" type="password" autocomplete="off">
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="lgRem" checked style="width:20px;height:20px"> Nhớ PIN trên máy này</label>
@@ -234,7 +238,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-br
 
   <!-- CÀI ĐẶT -->
   <section id="v-set" class="view">
-    <div class="card" id="sConnBox">
+    <div class="card" id="sConnBox" hidden>
       <b>Kết nối Google Sheet</b>
       <label>Đường link Apps Script (kết thúc bằng /exec)</label><input id="sUrl" type="text" autocomplete="off" autocapitalize="off">
       <label>Mã (mã của chợ, hoặc mã quản lý)</label><input id="sKey" type="password" autocomplete="off">
@@ -251,7 +255,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-br
       <div id="sWho" class="muted"></div>
       <div class="flex" style="margin-top:8px"><button id="sLogout" class="btn sec">Đăng xuất</button></div>
     </div>
-    <div class="card" id="sCopyBox">
+    <div class="card" id="sCopyBox" hidden>
       <b>Cài nhanh cho máy khác</b>
       <div class="muted">Sao chép link rồi gửi qua Zalo; mở link trên máy mới là xong (đã kèm khóa chợ, không kèm PIN).</div>
       <div class="flex" style="margin-top:8px"><button id="sCopy" class="btn sec">Sao chép link cài nhanh</button></div>
@@ -12743,8 +12747,12 @@ function copyText(t){
 }
 
 /* ---------- trạng thái ---------- */
+/* PHIÊN BẢN DỮ LIỆU: tăng số này khi đổi cách lưu, mọi máy tự dọn dữ liệu cũ ở lần mở sau (giữ lại số đang chờ gửi) */
+(function(){var V=3;try{if(localStorage.getItem('appVer')!==String(V)){var keep={pending:1};Object.keys(localStorage).forEach(function(k){if(!keep[k])localStorage.removeItem(k)});try{sessionStorage.clear()}catch(e){}localStorage.setItem('appVer',String(V))}}catch(e){}})();
 /* ĐIỀN LINK APPS SCRIPT (kết thúc bằng /exec) vào dòng dưới MỘT LẦN, để mọi người chỉ cần mở link trang web và nhập PIN. Link này không phải bí mật. */
-var DEFAULT_URL='https://script.google.com/macros/s/AKfycbxKg4RHI6SCJVifCuk8DUYOPT3nMb1cFRBSlIgMb8TWng-eq_Zt5eL4j_xrHSHFQU4/exec';
+var DEFAULT_URL='';
+/* TỪ KHÓA MỞ NÚT QUẢN TRỊ: đổi thành chuỗi riêng của bạn (chữ thường, số, dấu gạch). Link quản trị = link chung + # + từ khóa */
+var ADMIN_WORD='qt-7k2m9x';
 var cfg=LS.get('cfg',null)||{url:'',key:'',cho:''};
 if(!cfg.url&&DEFAULT_URL)cfg.url=DEFAULT_URL;
 if(cfg.url&&!cfg.key)cfg.key='PIN';
@@ -12830,7 +12838,7 @@ function setChip(){
   c.className='off';c.textContent='Đang kết nối…'+extra;
 }
 function renderHeader(){
-  $('#ttl').textContent=meta.cho&&meta.cho.ten?'🅿️ '+meta.cho.ten:'🅿️ Tem xe chợ';
+  $('#ttl').textContent=meta.cho&&meta.cho.ten?'🛒 '+meta.cho.ten:'🛒 QUẢN LÝ CHỢ';
   var sel=$('#choSel');
   $('nav').style.display=(!cfg.url||!cfg.key||needLogin())?'none':'';
   $$('nav button[data-v=make],nav button[data-v=queue]').forEach(function(b){b.style.display=meta.viewer||meta.role==='bv'?'none':''});
@@ -12842,7 +12850,7 @@ function renderHeader(){
   else sel.hidden=true;
 }
 function switchCho(id){
-  cfg.cho=id||'';saveCfg();
+  cfg.cho=id||'';saveCfg();if(id)LS.set('lastCho',id);
   meta.cho=(meta.chos||[]).filter(function(c){return c.id===id}).map(function(c){return {id:c.id,ten:c.ten,mauCon:c.mauCon,mauHomNay:c.mauHomNay,mauHet:c.mauHet,mocNhac:c.mocNhac,mocHet:c.mocHet,coMa:c.coMa}})[0]||null;
   db=LS.get(dbKey(),emptyDb());
   lastRaw='';$('#res').className='res';$('#res').textContent='Đưa mã QR vào khung để quét';
@@ -13411,9 +13419,9 @@ function renderSettings(){
   $('#sQrInfo').textContent=(meta.cho?'Chợ: '+meta.cho.ten+'. ':'')+'Tem '+L.D.w+'×'+L.D.h+' mm, '+L.per+' tem/trang A4 (cỡ mã đặt trong Quản trị). Dán 2 dải băng keo 5 cm chạy dọc, chồng nhau 1 cm.';
   $('#sWho').textContent=pin?('Đang đăng nhập: '+who+(isAdm?' (người quản lý)':meta.viewer?' (chỉ xem)':meta.role==='bv'?' (bảo vệ)':meta.role==='tp'?' (trưởng/phó ban)':' (nhân viên)')):'';
   $('#sLogout').disabled=!pin;
-  $('#sConnBox').hidden=!!(cfg.url&&cfg.key&&(meta.cho||meta.viewer)&&!meta.admin&&net.err!=='KEY');
+  $('#sConnBox').hidden=true;
   $('#sAdmBox').hidden=!meta.admin;
-  $('#sCopyBox').hidden=multi();
+  $('#sCopyBox').hidden=true;
   var skewTxt=Math.abs(net.skew)>12*36e5?' ⚠ Giờ máy lệch '+Math.round(net.skew/36e5)+' giờ so với máy chủ, hãy bật giờ tự động!':'';
   $('#sStat').textContent=(db.at?'Dữ liệu lúc '+nowHM(db.at)+': ':'Chưa có dữ liệu: ')+db.khach.length+' xe, '+db.tem.length+' tem. '+pending.length+' mục chờ gửi.'+skewTxt;
 }
@@ -13428,7 +13436,8 @@ $('#sSave').addEventListener('click',function(){
 });
 $('#sLogout').addEventListener('click',function(){
   pin='';who='';isAdm=false;sessionStorage.removeItem('pin');sessionStorage.removeItem('who');sessionStorage.removeItem('adm');LS.set('pin','');LS.set('who','');LS.set('adm','');
-  LS.set('mlock',1);meta.role='';mon.d=null;dn.d=null;dn.cam=false;mon.err='';closeForm();$$('.lockbox').forEach(function(b){b.innerHTML=''});renderAll();
+  LS.set('mlock',1);meta.role='';mon.d=null;dn.d=null;dn.cam=false;
+  if(cfg.url){cfg.key='PIN';cfg.cho='';saveCfg();meta={admin:false,cho:null,chos:[]};db=emptyDb();saveMeta()}mon.err='';closeForm();$$('.lockbox').forEach(function(b){b.innerHTML=''});renderAll();
 });
 $('#sCopy').addEventListener('click',function(){
   if(!cfg.url||!cfg.key){toast('Chưa có kết nối để chia sẻ');return}
@@ -13448,12 +13457,12 @@ function renderAdm(){
   (meta.chos||[]).forEach(function(c){
     h+='<div class="card" data-card="'+esc(c.id)+'"><b style="font-size:18px">'+esc(c.ten)+'</b> <span class="muted">'+(c.id===cfg.cho?'(đang mở)':'')+'</span>'
       +'<div class="flex" style="margin-top:8px"><button class="btn sm" data-ad="open" data-id="'+esc(c.id)+'">Mở chợ này</button><button class="btn sec sm" data-ad="edit" data-id="'+esc(c.id)+'">Sửa</button></div>'
-      +'<div class="flex" style="margin-top:8px"><button class="btn sec sm" data-ad="link" data-id="'+esc(c.id)+'">Link chợ</button><button class="btn sec sm" data-ad="nv" data-id="'+esc(c.id)+'">PIN nhân viên, bảo vệ</button><button class="btn sec sm" data-ad="key" data-id="'+esc(c.id)+'">Đổi khóa</button></div>'
+      +'<div class="flex" style="margin-top:8px"><button class="btn sec sm" data-ad="nv" data-id="'+esc(c.id)+'">Quản lý PIN nhân viên, bảo vệ</button></div>'
       +'<div class="nvbox" data-nv="'+esc(c.id)+'"></div></div>';
   });
   if(!(meta.chos||[]).length)h+='<div class="card muted">Chưa có chợ nào. Bấm "+ Thêm chợ".</div>';
-  h+='<div class="card"><b>Tài khoản chỉ xem (Kế toán, Tổng giám đốc)</b><div class="muted">Xem danh sách và báo cáo thu tiền của mọi chợ, không tạo tem, không sửa tiền, không thu tiền. Mỗi người một PIN riêng.</div>'
-    +(meta.viewKey?'<div class="flex" style="margin-top:8px"><button class="btn sec sm" data-ad="nv" data-id="*">Quản lý PIN</button><button class="btn sec sm" data-ad="viewlink">Sao chép link</button></div><div class="nvbox" data-nv="*"></div>':'<div class="muted" style="margin-top:6px">Chưa bật. Cập nhật Code.gs bản mới nhất.</div>')+'</div>';
+  h+='<div class="card"><b>Tài khoản chỉ xem (Kế toán, Tổng giám đốc)</b><div class="muted">Xem danh sách và báo cáo thu tiền của mọi chợ, không tạo tem, không sửa tiền, không thu tiền. Mỗi người một PIN riêng, chọn Giám đốc hoặc Kế toán.</div>'
+    +(meta.viewKey?'<div class="flex" style="margin-top:8px"><button class="btn sec sm" data-ad="nv" data-id="*">Quản lý PIN</button></div><div class="nvbox" data-nv="*"></div>':'<div class="muted" style="margin-top:6px">Chưa bật. Cập nhật Code.gs bản mới nhất.</div>')+'</div>';
   $('#adList').innerHTML=h;
 }
 function chOf(id){return (meta.chos||[]).filter(function(c){return c.id===id})[0]}
@@ -13487,15 +13496,8 @@ $('#adList').addEventListener('click',function(e){
   if(act==='new'){openAdForm('new');return}
   if(act==='open'){switchCho(id);show('scan');return}
   if(act==='edit'){openAdForm(id);return}
-  if(act==='adminlink'){copyLink(location.href.split('#')[0]+'#quantri');return}
+  if(act==='adminlink'){copyLink(location.href.split('#')[0]+'#'+ADMIN_WORD);return}
   if(act==='common'){copyLink(location.href.split('#')[0]);return}
-  if(act==='viewlink'){if(meta.viewKey)copyLink(installLink(meta.viewKey));return}
-  if(act==='link'){var c=chOf(id);if(c)copyLink(installLink(c.khoa));return}
-  if(act==='key'){
-    if(!confirm('Đổi khóa của chợ này? Mọi máy nhân viên của chợ phải cài lại bằng link mới.'))return;
-    adm('newKey',{id:id}).then(function(j){if(!j.ok){toast('Lỗi: '+(j.message||j.error));return}toast('Đã đổi khóa — gửi lại link cài nhanh cho nhân viên',5000);sync()});
-    return;
-  }
   if(act==='nv'){loadNV(id);return}
   if(act==='addnv'){
     var box=$('[data-nv="'+id+'"]'),pn=box.querySelector('.nvpin').value.trim(),nm=box.querySelector('.nvname').value.trim();
@@ -14265,12 +14267,16 @@ function whoPub(){
 }
 function whoBtn(act,label,extra){return '<button class="btn" style="width:100%;margin:6px 0;padding:16px;font-size:18px" data-w="'+act+'"'+(extra||'')+'>'+label+'</button>'}
 function whoRender(){
-  var box=$('#whoBox'),h='<div style="text-align:center"><div style="font-size:48px">🅿️</div><b style="font-size:22px">BẠN LÀ AI?</b></div>';
+  var box=$('#whoBox'),h='<div style="text-align:center"><div style="font-size:48px">🛒</div><b style="font-size:22px">BẠN LÀ AI?</b></div>';
   if(wh.step==='root'){
     h+=(LS.get('adminDev',0)?whoBtn('g:admin','⚙️ Quản trị app'):'')+whoBtn('g:gd','👔 Giám đốc')+whoBtn('g:kt','🧮 Kế toán')+whoBtn('g:bql','🏪 Ban quản lý chợ');
   }else if(wh.step==='cho'){
     h+='<div class="muted" style="text-align:center;margin:6px 0">'+WGRP[wh.grp]+' — chọn chợ</div>';
     h+=wh.chos.length?wh.chos.map(function(c){return whoBtn('c:'+c.id,esc(c.ten))}).join(''):'<div class="muted" style="text-align:center">'+(wh.loading?'Đang tải danh sách chợ…':'Chưa tải được danh sách chợ. Kiểm tra mạng.')+'</div>';
+    h+='<button class="btn sec" style="width:100%;margin-top:8px" data-w="back">← Quay lại</button>';
+  }else if(wh.step==='pick'){
+    h+='<div class="muted" style="text-align:center;margin:6px 0">Xin chào '+esc(wh.tmp?wh.tmp.j.ten:'')+' — chọn chợ</div>';
+    h+=wh.chos.length?wh.chos.map(function(c){return whoBtn('p:'+c.id,esc(c.ten))}).join(''):'<div class="muted" style="text-align:center">Chưa có chợ nào.</div>';
     h+='<button class="btn sec" style="width:100%;margin-top:8px" data-w="back">← Quay lại</button>';
   }else if(wh.step==='grp'){
     h+='<div class="muted" style="text-align:center;margin:6px 0">Ban quản lý chợ · '+esc(wh.cho.ten)+'</div>'+whoBtn('g:tp','Trưởng, phó ban')+whoBtn('g:nv','Nhân viên')+whoBtn('g:bv','Bảo vệ')+'<button class="btn sec" style="width:100%;margin-top:8px" data-w="back">← Quay lại</button>';
@@ -14301,20 +14307,32 @@ function whoLogin(){
     if(g==='gd'||g==='kt')okg=!!j.viewer&&(!j.sub||j.sub===g);
     else if(g==='tp'||g==='nv'||g==='bv')okg=!j.viewer&&!j.admin&&j.role===g;
     if(!okg){msg.textContent='PIN này không thuộc nhóm "'+WGRP[g]+'". Quay lại và chọn đúng nhóm của bạn.';return}
-    cfg.cho=wh.cho?wh.cho.id:'';saveCfg();
-    meta={admin:false,cho:null,chos:[],role:j.role||'',viewer:!!j.viewer};db=LS.get(dbKey(),emptyDb());saveMeta();
-    pin=v;who=j.ten;isAdm=false;
-    sessionStorage.setItem('pin',pin);sessionStorage.setItem('who',who);sessionStorage.setItem('adm','');
-    if($('#whRem').checked){LS.set('pin',pin);LS.set('who',who);LS.set('adm','')}
-    wh.step='root';dn.d=null;dnUse();
-    toast('Xin chào '+who);show('scan');sync();
+    wh.tmp={v:v,j:j,rem:$('#whRem').checked};
+    if(g==='gd'||g==='kt'){
+      whoPub().then(function(l){
+        wh.chos=l;var last=LS.get('lastCho','');
+        if(last&&l.some(function(c){return c.id===last}))whoFinish(last);
+        else{wh.step='pick';whoRender()}
+      });
+    }else whoFinish(wh.cho?wh.cho.id:'');
   }).catch(function(){msg.textContent='Không kết nối được mạng để kiểm tra PIN.'});
+}
+function whoFinish(choId){
+  var t=wh.tmp;if(!t)return;var j=t.j,v=t.v;
+  cfg.cho=choId||'';cfg.key='PIN';saveCfg();if(choId)LS.set('lastCho',choId);
+  meta={admin:false,cho:null,chos:[],role:j.role||'',viewer:!!j.viewer};db=LS.get(dbKey(),emptyDb());saveMeta();
+  pin=v;who=j.ten;isAdm=false;
+  sessionStorage.setItem('pin',pin);sessionStorage.setItem('who',who);sessionStorage.setItem('adm','');
+  if(t.rem){LS.set('pin',pin);LS.set('who',who);LS.set('adm','')}
+  wh.step='root';wh.tmp=null;dn.d=null;dnUse();
+  toast('Xin chào '+who);show('scan');sync();
 }
 $('#whoBox').addEventListener('click',function(e){
   var b=e.target.closest('[data-w]');if(!b)return;
   var a=b.getAttribute('data-w');
   if(a==='back'){
-    if(wh.step==='pin')wh.step=(wh.grp==='gd'||wh.grp==='kt')?'cho':'grp';
+    if(wh.step==='pin')wh.step=(wh.grp==='gd'||wh.grp==='kt')?'root':'grp';
+    else if(wh.step==='pick'){wh.step='root';wh.tmp=null}
     else if(wh.step==='grp')wh.step='cho';
     else wh.step='root';
     if(wh.step==='root'){wh.grp='';wh.cho=null}
@@ -14326,11 +14344,13 @@ $('#whoBox').addEventListener('click',function(e){
     if(wh.step==='root'){
       wh.grp=g;
       if(g==='admin'){whoNext();return}
+      if(g==='gd'||g==='kt'){wh.cho=null;wh.step='pin';whoRender();return}
       wh.step='cho';wh.loading=true;wh.chos=LS.get('pub',[]);whoRender();
       whoPub().then(function(l){wh.chos=l;wh.loading=false;if(wh.step==='cho')whoRender()});
     }else{wh.grp=g;whoNext()}
     return;
   }
+  if(a.indexOf('p:')===0){whoFinish(a.slice(2));return}
   if(a.indexOf('c:')===0){
     var id=a.slice(2);wh.cho=wh.chos.filter(function(c){return c.id===id})[0]||null;
     if(wh.grp==='bql'){wh.step='grp';whoRender()}else whoNext();
@@ -14412,7 +14432,7 @@ $('#wKey').addEventListener('keydown',function(e){if(e.key==='Enter')$('#wOk').c
 
 /* ---------- khởi động ---------- */
 (function importHash(){
-  if(/#quantri/.test(location.hash)){LS.set('adminDev',1);history.replaceState(null,'',location.pathname+location.search)}
+  if(location.hash.indexOf('#'+ADMIN_WORD)>=0){LS.set('adminDev',1);history.replaceState(null,'',location.pathname+location.search)}
   var m=/#c=([^&]+)/.exec(location.hash);
   if(!m)return;
   try{
