@@ -12744,7 +12744,7 @@ function copyText(t){
 
 /* ---------- trạng thái ---------- */
 /* ĐIỀN LINK APPS SCRIPT (kết thúc bằng /exec) vào dòng dưới MỘT LẦN, để mọi người chỉ cần mở link trang web và nhập PIN. Link này không phải bí mật. */
-var DEFAULT_URL='';
+var DEFAULT_URL='https://script.google.com/macros/s/AKfycbxKg4RHI6SCJVifCuk8DUYOPT3nMb1cFRBSlIgMb8TWng-eq_Zt5eL4j_xrHSHFQU4/exec';
 var cfg=LS.get('cfg',null)||{url:'',key:'',cho:''};
 if(!cfg.url&&DEFAULT_URL)cfg.url=DEFAULT_URL;
 if(cfg.url&&!cfg.key)cfg.key='PIN';
