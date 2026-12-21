@@ -13444,7 +13444,7 @@ function renderAdm(){
   if(!meta.admin){$('#adList').innerHTML='<div class="card muted">Máy này không dùng khóa của người quản lý.</div>';return}
   if(!$('#adForm').hidden)return;
   var h='<div class="flex"><button class="btn sec sm" data-ad="back">← Cài đặt</button><button class="btn sm" data-ad="new">+ Thêm chợ</button></div>';
-  h+='<div class="card"><b>Link chung cho mọi người</b><div class="muted">Gửi một link này cho tất cả. Mỗi người chọn đúng nhóm của mình rồi nhập PIN do bạn tạo ở từng chợ (nút "PIN nhân viên, bảo vệ") hoặc ở mục tài khoản chỉ xem.'+(DEFAULT_URL?'':' <b class="st-bad">Chưa điền DEFAULT_URL trong index.html nên link này chưa dùng được, xem HUONG_DAN mục H.</b>')+'</div><div class="flex" style="margin-top:8px"><button class="btn sec sm" data-ad="common">Sao chép link chung</button></div></div>';
+  h+='<div class="card"><b>Link chung cho mọi người</b><div class="muted">Gửi một link này cho tất cả. Mỗi người chọn đúng nhóm của mình rồi nhập PIN do bạn tạo ở từng chợ (nút "PIN nhân viên, bảo vệ") hoặc ở mục tài khoản chỉ xem.'+(DEFAULT_URL?'':' <b class="st-bad">Chưa điền DEFAULT_URL trong index.html nên link này chưa dùng được, xem HUONG_DAN mục H.</b>')+'</div><div class="flex" style="margin-top:8px"><button class="btn sec sm" data-ad="common">Sao chép link chung</button></div><div class="muted" style="margin-top:8px">Link chung KHÔNG có nút Quản trị app. Máy của bạn đã nhớ nút này; máy mới của bạn mở link quản trị bên dưới một lần. Không gửi link quản trị cho ai.</div><div class="flex" style="margin-top:8px"><button class="btn sec sm" data-ad="adminlink">Sao chép link quản trị (chỉ mình bạn)</button></div></div>';
   (meta.chos||[]).forEach(function(c){
     h+='<div class="card" data-card="'+esc(c.id)+'"><b style="font-size:18px">'+esc(c.ten)+'</b> <span class="muted">'+(c.id===cfg.cho?'(đang mở)':'')+'</span>'
       +'<div class="flex" style="margin-top:8px"><button class="btn sm" data-ad="open" data-id="'+esc(c.id)+'">Mở chợ này</button><button class="btn sec sm" data-ad="edit" data-id="'+esc(c.id)+'">Sửa</button></div>'
@@ -13487,6 +13487,7 @@ $('#adList').addEventListener('click',function(e){
   if(act==='new'){openAdForm('new');return}
   if(act==='open'){switchCho(id);show('scan');return}
   if(act==='edit'){openAdForm(id);return}
+  if(act==='adminlink'){copyLink(location.href.split('#')[0]+'#quantri');return}
   if(act==='common'){copyLink(location.href.split('#')[0]);return}
   if(act==='viewlink'){if(meta.viewKey)copyLink(installLink(meta.viewKey));return}
   if(act==='link'){var c=chOf(id);if(c)copyLink(installLink(c.khoa));return}
@@ -14266,7 +14267,7 @@ function whoBtn(act,label,extra){return '<button class="btn" style="width:100%;m
 function whoRender(){
   var box=$('#whoBox'),h='<div style="text-align:center"><div style="font-size:48px">🅿️</div><b style="font-size:22px">BẠN LÀ AI?</b></div>';
   if(wh.step==='root'){
-    h+=whoBtn('g:admin','⚙️ Quản trị app')+whoBtn('g:gd','👔 Giám đốc')+whoBtn('g:kt','🧮 Kế toán')+whoBtn('g:bql','🏪 Ban quản lý chợ');
+    h+=(LS.get('adminDev',0)?whoBtn('g:admin','⚙️ Quản trị app'):'')+whoBtn('g:gd','👔 Giám đốc')+whoBtn('g:kt','🧮 Kế toán')+whoBtn('g:bql','🏪 Ban quản lý chợ');
   }else if(wh.step==='cho'){
     h+='<div class="muted" style="text-align:center;margin:6px 0">'+WGRP[wh.grp]+' — chọn chợ</div>';
     h+=wh.chos.length?wh.chos.map(function(c){return whoBtn('c:'+c.id,esc(c.ten))}).join(''):'<div class="muted" style="text-align:center">'+(wh.loading?'Đang tải danh sách chợ…':'Chưa tải được danh sách chợ. Kiểm tra mạng.')+'</div>';
@@ -14285,7 +14286,7 @@ function whoRender(){
 function whoNext(){
   if(wh.grp==='admin'){
     wh.step='root';
-    var u=$('#wUrl');u.value=cfg.url||DEFAULT_URL||'';show('welcome');$('#wBtn').click();return;
+    var u=$('#wUrl');u.value=cfg.url||DEFAULT_URL||'';if(DEFAULT_URL){u.hidden=true;if(u.previousElementSibling)u.previousElementSibling.hidden=true}show('welcome');$('#wBtn').click();return;
   }
   wh.step='pin';whoRender();
 }
@@ -14411,6 +14412,7 @@ $('#wKey').addEventListener('keydown',function(e){if(e.key==='Enter')$('#wOk').c
 
 /* ---------- khởi động ---------- */
 (function importHash(){
+  if(/#quantri/.test(location.hash)){LS.set('adminDev',1);history.replaceState(null,'',location.pathname+location.search)}
   var m=/#c=([^&]+)/.exec(location.hash);
   if(!m)return;
   try{
@@ -14425,6 +14427,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 window.addEventListener('online',sync);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){sync();if(curView==='scan')startCam('scan');else if(curView==='dn'&&dn.cam)startCam('dn')}else stopCam()});
 setInterval(function(){if(document.visibilityState==='visible')sync()},120000);
+if(DEFAULT_URL){$('#wUrl').hidden=true;if($('#wUrl').previousElementSibling)$('#wUrl').previousElementSibling.hidden=true}
 if(!cfg.url||!cfg.key){show('welcome')}else if(needLogin()){show('login')}else{show('scan')}
 dnqLoad().then(function(){sync()});
 })();
