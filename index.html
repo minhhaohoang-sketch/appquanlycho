@@ -41,9 +41,9 @@ label{display:block;font-size:13px;color:#475569;margin:10px 0 4px}
 .btn:disabled{opacity:.5}
 .btn.sm{padding:8px 10px;font-size:14px}
 .card{background:#fff;border-radius:12px;padding:12px;margin:10px 0;box-shadow:0 1px 2px #0002}
-.cam{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:4/3}
+.cam{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:1/1;max-width:340px;margin:0 auto}
 .cam video{width:100%;height:100%;object-fit:cover;display:block}
-.reticle{position:absolute;inset:18% 18%;border:3px solid #fff8;border-radius:14px;pointer-events:none}
+.reticle{position:absolute;inset:14% 14%;border:3px solid #fff8;border-radius:14px;pointer-events:none}
 #camMsg,#camMsg2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
 .res{border-radius:12px;padding:16px;margin:10px 0;text-align:center;background:#e2e8f0;color:#334155}
 .res.ok{background:#16a34a;color:#fff}.res.warn{background:#f59e0b;color:#1c1917}.res.bad{background:#dc2626;color:#fff}
@@ -14160,7 +14160,7 @@ function dnAction(a){
     var t=prompt('Tiền tố mã sạp của chợ này (3 chữ cái, ví dụ CDM):',sug);if(t===null)return;
     dnApi('dnTienTo',{tienTo:t},'Đã lưu tiền tố').then(function(){return dnLoad()});
   }else if(a==='import')dnImportUI();
-  else if(a==='qr')dnQrPrint();
+  else if(a==='qr')dnQrUI();
   else if(a==='export')dnExportUI();
 }
 function suggestPrefix(name){
@@ -14296,21 +14296,73 @@ function dnImpGo(){
 }
 
 /* ---------- in tem mã sạp ---------- */
+var QRSZ=[25,30,35,40,50,60];
+function dnQrCfg(){
+  var c={sz:35,ma:true,ten:true,oso:true,nganh:false};
+  try{var o=JSON.parse(localStorage.getItem('dnQrCfg')||'null');if(o){if(QRSZ.indexOf(+o.sz)>=0)c.sz=+o.sz;['ma','ten','oso','nganh'].forEach(function(k){if(typeof o[k]==='boolean')c[k]=o[k]})}}catch(e){}
+  return c;
+}
+function dnQrLines(k,c){
+  var a=[];
+  if(c.ma)a.push({t:k.ma,big:true});
+  if(c.ten&&k.ten)a.push({t:k.ten});
+  var x=[];if(c.oso&&k.oSo)x.push('Ô '+k.oSo);if(c.nganh&&k.nganh)x.push(k.nganh);
+  if(x.length)a.push({t:x.join(' · ')});
+  return a;
+}
+function dnQrLayout(c){
+  var q=c.sz,nl=(c.ma?1:0)+(c.ten?1:0)+((c.oso||c.nganh)?1:0);
+  var fb=Math.max(8,Math.min(16,q*0.36)),fs=Math.max(6,Math.min(10,q*0.22)),pt=0.3528*1.25;
+  var th=(c.ma?fb*pt:0)+(nl-(c.ma?1:0))*fs*pt+nl*1.2;
+  var W=q+8,H=Math.round((4+q+(nl?2:0)+th+3)*10)/10;
+  var cols=Math.max(1,Math.floor(204/W)),rws=Math.max(1,Math.floor(290/H));
+  return {q:q,W:W,H:H,cols:cols,rws:rws,per:cols*rws,fb:fb,fs:fs,pt:pt};
+}
+function dnQrUI(){
+  if(!dn.d||!dn.d.khach.length){toast('Chưa có danh sách sạp');return}
+  var c=dnQrCfg();
+  dnModal('<b style="font-size:18px">In tem mã sạp</b><div class="muted" style="margin:4px 0 6px">'+dn.d.khach.length+' khách · giấy A4, in tỷ lệ 100% (không chọn "vừa trang").</div>'
+    +'<label>Kích thước mã QR</label><select id="qrSz">'+QRSZ.map(function(v){return '<option value="'+v+'"'+(v===c.sz?' selected':'')+'>'+(v/10)+' cm'+(v===35?' (vừa, khuyên dùng)':'')+'</option>'}).join('')+'</select>'
+    +'<label>Chữ in dưới mã</label>'
+    +[['ma','Mã khách'],['ten','Họ tên'],['oso','Ô số'],['nganh','Ngành hàng']].map(function(p){return '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" class="qrC" value="'+p[0]+'"'+(c[p[0]]?' checked':'')+' style="width:22px;height:22px"> '+p[1]+'</label>'}).join('')
+    +'<div class="card" id="qrInfo" style="margin:8px 0"></div>'
+    +'<div class="muted" style="font-size:13px">Tem nhỏ hơn 2,5 cm hoặc in mờ thì khó quét. Nên in thử một trang rồi quét thử trước khi in hết.</div>'
+    +'<div class="flex" style="margin-top:10px"><button class="btn sec" data-dnx="close">Hủy</button><button class="btn green" data-dnx="qrgo">🖨 In</button></div>');
+  dnQrInfo();
+}
+function dnQrRead(){
+  var c={sz:+$('#qrSz').value||35};
+  Array.prototype.forEach.call(document.querySelectorAll('#dnMc .qrC'),function(x){c[x.value]=x.checked});
+  ['ma','ten','oso','nganh'].forEach(function(k){c[k]=!!c[k]});
+  return c;
+}
+function dnQrInfo(){
+  var el=$('#qrInfo');if(!el)return;var c=dnQrRead(),L=dnQrLayout(c),n=dn.d.khach.length;
+  el.innerHTML='Mỗi trang <b>'+L.per+'</b> tem ('+L.cols+' cột × '+L.rws+' hàng), tổng <b>'+Math.ceil(n/L.per)+'</b> trang. Mỗi tem rộng '+(L.W/10).toFixed(1)+' cm, cao '+(L.H/10).toFixed(1)+' cm.'+(!(c.ma||c.ten||c.oso||c.nganh)?'<br><span class="st-warn">Chưa chọn chữ nào, tem chỉ có mã QR.</span>':'');
+}
 function dnQrPrint(){
   var l=dn.d.khach;if(!l.length){toast('Chưa có danh sách sạp');return}
-  var W=46,H=56,cols=4,rws=5,per=cols*rws,x0=(210-cols*W)/2,y0=(296-rws*H)/2,html='';
+  var c=dnQrRead();try{localStorage.setItem('dnQrCfg',JSON.stringify(c))}catch(e){}
+  var L=dnQrLayout(c),W=L.W,H=L.H,cols=L.cols,rws=L.rws,per=L.per,x0=(210-cols*W)/2,y0=(296-rws*H)/2,html='';
   for(var i=0;i<l.length;i+=per){
     html+='<div class="pg">';
     l.slice(i,i+per).forEach(function(k,j){
-      html+='<div class="cell" style="left:'+(x0+(j%cols)*W)+'mm;top:'+(y0+Math.floor(j/cols)*H)+'mm;width:'+W+'mm;height:'+H+'mm">'+qrSvg(k.ma,36,5,3.5)
-        +'<div class="tx pl" style="top:41mm;font-size:13pt">'+esc(k.ma)+'</div><div class="tx nm" style="top:48mm;font-size:7.5pt">'+esc(k.ten)+'</div></div>';
+      var top=4+L.q+2,tx='';
+      dnQrLines(k,c).forEach(function(ln){
+        var f=ln.big?L.fb:L.fs;
+        tx+='<div class="tx '+(ln.big?'pl':'nm')+'" style="top:'+top.toFixed(2)+'mm;font-size:'+f.toFixed(1)+'pt">'+esc(ln.t)+'</div>';
+        top+=f*L.pt+1.2;
+      });
+      html+='<div class="cell" style="left:'+(x0+(j%cols)*W)+'mm;top:'+(y0+Math.floor(j/cols)*H)+'mm;width:'+W+'mm;height:'+H+'mm">'+qrSvg(k.ma,L.q,4,4)+tx+'</div>';
     });
     html+='</div>';
   }
+  dnClose();
   $('#printArea').innerHTML=html;
   toast('In '+l.length+' tem, '+Math.ceil(l.length/per)+' trang A4 (khổ A4, tỷ lệ 100%)',5000);
-  setTimeout(function(){window.print()},60);
+  setTimeout(function(){window.print()},120);
 }
+$('#dnModal').addEventListener('change',function(e){if(e.target.id==='qrSz'||(e.target.classList&&e.target.classList.contains('qrC')))dnQrInfo()});
 
 /* ---------- xuất Excel (công thức + ảnh trong note) ---------- */
 var CRCT=(function(){var t=[],n,c,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
@@ -14720,6 +14772,7 @@ $('#dnModal').addEventListener('click',function(e){
       var g=pnum($('#dnGia').value);if(g==null||g<0){toast('Đơn giá không hợp lệ');return}
       dnApi('dnKyMo',{ten:'T'+m[2]+'-'+m[1],gia:String(g)},'Đã bắt đầu kỳ '+m[2]+'/'+m[1]).then(function(j){if(j){dnClose();dn.pick=false;dnLoad('')}});
     }
+    else if(a==='qrgo')dnQrPrint();
     else if(a==='impread')dnImpRead();
     else if(a==='impok')dnImpGo();
     else if(a==='xgo')dnExportGo();
