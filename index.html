@@ -13125,11 +13125,24 @@ var scVoice=null;
 function scPickVoice(){
   try{var vs=speechSynthesis.getVoices()||[];scVoice=vs.filter(function(v){return /^vi/i.test(v.lang)})[0]||null}catch(e){scVoice=null}return scVoice;
 }
-function scSpeak(text,force){
+function scSpeak(text,force,cb){
   var c=scCfg();if(!force&&(c.mute||!c.voice))return false;
-  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||!text)return false;
-  if(!scPickVoice())return false;
-  try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);u.lang='vi-VN';u.voice=scVoice;u.rate=c.speed==='cham'?0.8:c.speed==='nhanh'?1.25:1;speechSynthesis.speak(u);return true}catch(e){return false}
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||!text){if(cb)cb('Trình duyệt này không hỗ trợ đọc giọng nói.');return false}
+  try{
+    scPickVoice();
+    if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);u.lang='vi-VN';if(scVoice)u.voice=scVoice;
+    u.rate=c.speed==='cham'?0.8:c.speed==='nhanh'?1.25:1;u.volume=1;
+    var done=false;
+    u.onstart=function(){done=true;if(cb)cb('')};
+    u.onerror=function(ev){if(!done){done=true;if(cb)cb('Trình duyệt báo lỗi: '+((ev&&ev.error)||'không rõ'))}};
+    speechSynthesis.speak(u);
+    if(cb)setTimeout(function(){if(!done){done=true;cb('Gửi lệnh đọc nhưng máy không phát tiếng (không có phản hồi). Hãy kiểm tra công cụ đọc của điện thoại.')}},2500);
+    return true;
+  }catch(e){if(cb)cb('Lỗi: '+e.message);return false}
+}
+function scVoiceInfo(){
+  try{var vs=speechSynthesis.getVoices()||[];return vs.length?('Trình duyệt thấy '+vs.length+' giọng: '+vs.slice(0,6).map(function(v){return v.lang}).join(', ')+(scVoice?'; có giọng tiếng Việt.':'; KHÔNG có tiếng Việt, app vẫn thử đọc theo vi-VN.')):'Trình duyệt không liệt kê giọng nào, app vẫn thử đọc theo vi-VN.'}catch(e){return ''}
 }
 if(window.speechSynthesis){try{speechSynthesis.onvoiceschanged=scPickVoice;scPickVoice()}catch(e){}}
 function scText(k){
@@ -14283,7 +14296,11 @@ document.addEventListener('click',function(e){
     var tmp=c.mute;if(tmp)scSet('mute',false);
     sndBip();setTimeout(sndErr,400);
     var tx=tk?scText(tk):'Nguyễn Văn A, ô 12';
-    setTimeout(function(){ok=scSpeak(tx||'Nguyễn Văn A, ô 12',true);$('#sTestMsg').textContent=ok?'Đã đọc thử: '+(tx||'Nguyễn Văn A, ô 12'):'Máy này chưa có giọng tiếng Việt: chỉ có tiếng bíp. Cài giọng ở Cài đặt điện thoại > Chuyển văn bản thành giọng nói, tải gói tiếng Việt để dùng cả khi không có mạng.';if(tmp)scSet('mute',true)},1200);
+    var tt=tx||'Nguyễn Văn A, ô 12',mo=$('#sTestMsg');
+    setTimeout(function(){
+      mo.textContent='Đang đọc thử…';
+      scSpeak(tt,true,function(err){mo.textContent=err?(err+' · '+scVoiceInfo()):('Đã đọc thử: '+tt+' · '+scVoiceInfo());if(tmp)scSet('mute',true)});
+    },1000);
     return;
   }
 });
@@ -15261,7 +15278,7 @@ $('#wKey').addEventListener('keydown',function(e){if(e.key==='Enter')$('#wOk').c
 })();
 window.__app={temCanvas:temCanvas,check:check,checkPlate:checkPlate,parsePayload:parsePayload,payload:payload,eom:eom,layout:layout,reminders:reminders,msgFor:msgFor,S:S,
   dnOpen:function(m,o){return dnOpen(m,o)},dnForm:function(){return dnForm},getDb:function(){return db},getMeta:function(){return meta},getCfg:function(){return cfg},getPending:function(){return pending},sync:sync,switchCho:switchCho,parseMoney:parseMoney,fmtMoney:fmtMoney,getMon:function(){return mon},dn:function(){return dn},dnQ:function(){return dnQ},buildXlsx:buildXlsx,dnReadXlsx:dnReadXlsx,dnParseCSV:dnParseCSV,dnMapRows:dnMapRows};
-var APP_VER='V1.6.0';
+var APP_VER='V1.6.1';
 (function(){
   var bar=document.getElementById('verBar'),txt=document.getElementById('verTxt'),btn=document.getElementById('sUpd'),lastChk=0,newV='';
   function paint(){
