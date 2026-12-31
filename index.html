@@ -36,6 +36,8 @@ table.xt{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:
 .xt tr.xc th.sl,.xt tr.xh th.sl,.xt tr.xc th.sl2,.xt tr.xh th.sl2{z-index:6}
 .xt td.n{text-align:right}.xt td.c{text-align:center}
 .xt tr.un td{background:#fff5f5;color:#dc2626}.xt tr.wn td{background:#ffedd5;color:#15803d}.xt tr.ok td{background:#fff;color:#15803d}.xt tfoot td{color:#0f172a!important}.xt td.sl b{font-size:11px;margin-right:1px}
+.xt td.xn{cursor:pointer}.xt td.xn span{text-decoration:underline;text-decoration-color:#94a3b8;text-underline-offset:3px}.xt td.xn:active{background:#dbeafe}.xt td.xn b{font-size:11px}
+.xt tfoot td.sl,.xt tfoot td.sl2{z-index:5}
 .xt tfoot td{position:sticky;bottom:0;z-index:3;background:#e2e8f0;font-weight:700;border-top:1px solid #94a3b8}
 #verBar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#f1f5f9;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;display:flex;justify-content:center;align-items:center;gap:10px;height:26px;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box}
 #verBar button{border:0;background:none;color:#0369a1;font-weight:700;font-size:12px;padding:4px 8px}
@@ -14164,7 +14166,11 @@ function dnRender(){
     var x=String(a.k.oSo||''),y=String(b.k.oSo||'');if(!x&&y)return 1;if(x&&!y)return -1;
     return x.localeCompare(y,'vi',{numeric:true,sensitivity:'base'});
   });
-  if(dn.view==='bang'&&l.length){$('#dnList').innerHTML=dnTable(l,u);return}
+  if(dn.view==='bang'&&l.length){
+    var ow=$('#dnList .xtw'),sx=ow?ow.scrollLeft:0,sy=ow?ow.scrollTop:0,vk=JSON.stringify([dn.loai,cfg.cho,ky&&ky.id,dn.f,dn.sort,dn.xs,q]);
+    $('#dnList').innerHTML=dnTable(l,u);
+    if(ow){var nw=$('#dnList .xtw');nw.scrollLeft=sx;if(dn.vk===vk)nw.scrollTop=sy}
+    dn.vk=vk;return}
   $('#dnList').innerHTML=l.length?l.map(function(x){
     var k=x.k,r=x.r;
     var bad=r&&x.use!=null&&(x.use<0||x.use>500),cls=!r?'un':(bad?'warn':'ok');
@@ -14181,7 +14187,7 @@ function dnXCols(){
   return c;
 }
 var XDEF={sdt:0,diachi:0,ma:0};
-function dnXOn(key){var m=LS.get('dnCols',{});return m[key]!==undefined?!!m[key]:(XDEF[key]===0?false:true)}
+function dnXOn(key){if(key==='ten')return true;var m=LS.get('dnCols',{});return m[key]!==undefined?!!m[key]:(XDEF[key]===0?false:true)}
 function dnXVal(key,x,i){
   var k=x.k,r=x.r;
   switch(key){
@@ -14207,37 +14213,43 @@ function dnTable(l,u){
       return c*xs.d;
     });
   }
-  var w=40,cg='<col style="width:40px">',r1h='<tr class="xc"><th class="sl"></th>',r2h='<tr class="xh"><th class="sl">STT</th>',first=true;
+  if(!dnXOn('stt'))cols.forEach(function(c){if(c[0]==='ten')c[2]+=18});
+  var so=dnXOn('stt'),w=so?40:26,l2=so?'':' style="left:26px"',cg='<col style="width:'+w+'px">',
+    r1h='<tr class="xc"><th class="sl'+(so?'':' off')+'"><input type="checkbox" data-xc="stt"'+(so?' checked':'')+' aria-label="Hiện cột STT"></th>',
+    r2h='<tr class="xh">'+(so?'<th class="sl">STT</th>':'<th class="sl off" data-xc-lbl="stt"><div class="vt">STT</div></th>');
   cols.forEach(function(c){
-    var on=dnXOn(c[0]),st=on?'width:'+c[2]+'px':'';
+    var on=dnXOn(c[0]),st=on?'width:'+c[2]+'px'+(c[0]==='ten'&&!so?';left:26px':''):'';
     if(on)w+=c[2];else w+=26;
     cg+='<col style="width:'+(on?c[2]:26)+'px">';
     var sl=(c[0]==='ten'&&on)?' sl2':'';
-    r1h+='<th class="'+(on?'':'off')+sl+'"><input type="checkbox" data-xc="'+c[0]+'"'+(on?' checked':'')+' aria-label="Hiện cột '+esc(c[1])+'"></th>';
+    if(c[0]==='ten')r1h+='<th class="sl2"'+l2+'></th>';
+    else r1h+='<th class="'+(on?'':'off')+sl+'"><input type="checkbox" data-xc="'+c[0]+'"'+(on?' checked':'')+' aria-label="Hiện cột '+esc(c[1])+'"></th>';
     r2h+=on?'<th class="'+sl.trim()+'" style="'+st+'" data-xs="'+c[0]+'" title="Bấm để sắp xếp">'+esc(c[1])+(xs.k===c[0]?(xs.d>0?' ▲':' ▼'):'')+'</th>':'<th class="off" data-xc-lbl="'+c[0]+'"><div class="vt" title="'+esc(c[1])+'">'+esc(c[1])+'</div></th>';
   });
   var body='',tk=0,tm=0,n=0;
   l.forEach(function(x,i){
     var bad=x.r&&x.use!=null&&(x.use<0||x.use>500),cls=!x.r?'un':(bad?'wn':'ok');
     if(x.use!=null){tk+=x.use;tm+=x.amt}n++;
-    body+='<tr class="'+cls+'"><td class="sl c">'+(x.r?(x.r.wait?'<b>⏳</b>':'<b>✔</b>'):'')+(i+1)+'</td>';
+    var mk=x.r?(x.r.wait?'<b>⏳</b>':'<b>✔</b>'):'';
+    body+='<tr class="'+cls+'">'+(so?'<td class="sl c">'+mk+(i+1)+'</td>':'<td class="sl off"></td>');
     cols.forEach(function(c){
       var on=dnXOn(c[0]);
       if(!on){body+='<td class="off"></td>';return}
-      var sl=c[0]==='ten'?' sl2':'';
-      body+='<td class="'+(c[3]||'')+sl+'">'+esc(dnXVal(c[0],x,i))+'</td>';
+      if(c[0]==='ten'){body+='<td class="sl2 xn" role="button" data-xn="'+esc(x.k.ma)+'"'+l2+'>'+(so?'':mk+(mk?' ':''))+'<span>'+esc(x.k.ten||'(chưa có tên)')+'</span></td>';return}
+      body+='<td class="'+(c[3]||'')+'">'+esc(dnXVal(c[0],x,i))+'</td>';
     });
     body+='</tr>';
   });
   var vis=cols.map(function(c){return dnXOn(c[0])});
-  var ft='<tr><td class="sl c">Tổng</td>';
+  var ft='<tr>'+(so?'<td class="sl c">Tổng</td>':'<td class="sl off"></td>');
   cols.forEach(function(c,j){
     if(!vis[j]){ft+='<td class="off"></td>';return}
+    if(c[0]==='ten'){ft+='<td class="sl2"'+l2+'>'+(so?'':'Tổng')+'</td>';return}
     ft+='<td class="'+(c[3]||'')+'">'+(c[0]==='use'?esc(fmtN(r1(tk))):c[0]==='amt'?esc(fmtMoney(tm)):'')+'</td>';
   });
   ft+='</tr>';
   return '<div class="xtw"><table class="xt" style="width:'+w+'px"><colgroup>'+cg+'</colgroup><thead>'+r1h+'</tr>'+r2h+'</tr></thead><tbody>'+body+'</tbody><tfoot>'+ft+'</tfoot></table></div>'
-    +'<div class="muted" style="margin-top:6px;font-size:13px">Chỉ xem. Tích ô trên đầu cột để hiện/ẩn cột, bấm tên cột để sắp xếp. Muốn nhập số thì chuyển về Dạng thẻ.</div>';
+    +'<div class="muted" style="margin-top:6px;font-size:13px">Bấm vào tên khách để xem hoặc nhập số. Tích ô trên đầu cột để hiện/ẩn cột, bấm tên cột để sắp xếp.</div>';
 }
 function dnMenuItems(){
   if(!dn.d&&!meta.viewer)return [];
@@ -15091,6 +15103,7 @@ $('#v-dn').addEventListener('click',function(e){
   if(e.target.closest('[data-scmute]')){scSet('mute',!scCfg().mute);scApplyUI();if(scCfg().mute){try{speechSynthesis.cancel()}catch(x){}dnStop()}return}
 
   if(e.target.closest('[data-dnx=pick]')){if(dnHit){var ma=dnHit.ma;dnHit=null;dnStop();dnPend=null;dnLock=null;dn.cam=false;stopCam();dnRender();dnOpen(ma,{loop:true})}return}
+  if((b=e.target.closest('[data-xn]'))){dnOpen(b.getAttribute('data-xn'));return}
   if((b=e.target.closest('.dt'))){dnOpen(b.getAttribute('data-ma'));return}
 });
 $('#v-dn').addEventListener('change',function(e){if(e.target.id==='dnKySel'){dn.ky=e.target.value;var op2=dn.d.ky.filter(function(k){return k.mo})[0];dn.pick=!(op2&&op2.id===dn.ky);dnLoad(dn.ky)}});
@@ -15384,7 +15397,7 @@ $('#wKey').addEventListener('keydown',function(e){if(e.key==='Enter')$('#wOk').c
 })();
 window.__app={temCanvas:temCanvas,check:check,checkPlate:checkPlate,parsePayload:parsePayload,payload:payload,eom:eom,layout:layout,reminders:reminders,msgFor:msgFor,S:S,
   dnOpen:function(m,o){return dnOpen(m,o)},ocrRun:function(i){return ocrRun(i)},dnForm:function(){return dnForm},getDb:function(){return db},getMeta:function(){return meta},getCfg:function(){return cfg},getPending:function(){return pending},sync:sync,switchCho:switchCho,parseMoney:parseMoney,fmtMoney:fmtMoney,getMon:function(){return mon},dn:function(){return dn},dnQ:function(){return dnQ},buildXlsx:buildXlsx,dnReadXlsx:dnReadXlsx,dnParseCSV:dnParseCSV,dnMapRows:dnMapRows};
-var APP_VER='V1.7.3';
+var APP_VER='V1.8.0';
 (function(){
   var bar=document.getElementById('verBar'),txt=document.getElementById('verTxt'),btn=document.getElementById('sUpd'),lastChk=0,newV='';
   function paint(){
