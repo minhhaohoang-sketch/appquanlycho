@@ -65,7 +65,15 @@ select{min-height:40px;padding:6px 8px;border:1px solid #94a3b8;border-radius:10
 .cam{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:1/1;max-width:340px;margin:0 auto}
 .cam video{width:100%;height:100%;object-fit:cover;display:block}
 .qrpv{position:relative;border:.3mm dashed #aaa;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;text-align:center;overflow:hidden;margin:0 auto}.qrpv svg{position:absolute;display:block}.qrpv .tx{position:absolute;left:0;right:0}
-.reticle{position:absolute;inset:20%;transition:inset .15s;border:3px solid #fff8;border-radius:14px;pointer-events:none}
+.reticle{position:absolute;inset:20%;transition:inset .15s;border:3px solid #ef4444;box-shadow:0 0 0 1px #0006;border-radius:14px;pointer-events:none}
+.shotlay{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column}
+.shotlay .vw{position:relative;flex:1;overflow:hidden}.shotlay video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shotlay .fr{position:absolute;left:7%;right:7%;border:3px solid #ef4444;border-radius:10px;box-shadow:0 0 0 9999px #0007;pointer-events:none}
+.shotlay .hint{position:absolute;left:0;right:0;text-align:center;color:#fff;font-size:15px;text-shadow:0 1px 3px #000;pointer-events:none}
+.shotlay .bar{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(14px + env(safe-area-inset-bottom));background:#000}
+.shotlay .bar button{min-height:48px;min-width:48px;border-radius:24px;border:1px solid #64748b;background:#1e293b;color:#fff;font-size:16px;padding:0 14px}
+.shotlay .bar button.cap{width:72px;height:72px;border-radius:50%;background:#fff;border:6px solid #94a3b8;padding:0}
+.shotlay .bar button.on{background:#facc15;color:#000;border-color:#facc15}
 .sndck{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}.sndck input{width:22px;height:22px;flex:none}
 .dnread{background:#dc2626!important;color:#fff!important;animation:dnblink .5s steps(2,start) infinite}@keyframes dnblink{50%{background:#fecaca!important;color:#7f1d1d!important}}
 .cambar{display:flex;gap:6px;justify-content:center;align-items:center;margin:6px 0;flex-wrap:wrap}.cambar button{min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid #cbd5e1;background:#fff;font-size:14px}.cambar button.on{background:#0f172a;color:#fff;border-color:#0f172a}
@@ -206,7 +214,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-br
   <section id="v-dn" class="view">
     <div class="chips" id="dnSw"></div>
     <div id="dnInfo"></div>
-    <div id="dnCamBox" hidden><div class="cam"><video id="vid2" playsinline muted autoplay></video><div class="reticle"></div><div id="camMsg2"></div></div><div class="cambar"><span class="muted">Khung:</span><button data-scf="nho">Nhỏ</button><button data-scf="vua">Vừa</button><button data-scf="lon">Lớn</button><button data-scmute="1" id="scMute">🔊</button><button data-dnoff="1" style="background:#dc2626;color:#fff;border-color:#dc2626">✕ Tắt camera</button></div><div class="muted" style="text-align:center;margin:4px 0">Đưa mã QR dán ở sạp vào khung</div></div>
+    <div id="dnCamBox" hidden><div class="cam"><video id="vid2" playsinline muted autoplay></video><div class="reticle"></div><div id="camMsg2"></div></div><div class="cambar"><span class="muted">Khung:</span><button data-scf="nho">Nhỏ</button><button data-scf="vua">Vừa</button><button data-scf="lon">Lớn</button><button data-scmute="1" id="scMute">🔊</button><button data-torch="1" id="scTorch" hidden>🔦</button><button data-dnoff="1" style="background:#dc2626;color:#fff;border-color:#dc2626">✕ Tắt camera</button></div><div class="muted" style="text-align:center;margin:4px 0">Đưa mã QR dán ở sạp vào khung</div></div>
     <div id="dnPick" hidden></div>
     <div><button id="dnScan" class="fab">📷 Quét mã sạp</button></div>
     <input id="dnQ" type="search" autocomplete="off" placeholder="🔍 Tìm theo tên hoặc mã KH" class="dsearch">
@@ -13189,7 +13197,7 @@ function startCam(forV){
     camBusy=false;
     if(curView!==camFor){s.getTracks().forEach(function(t){t.stop()});return}
     stream=s;vid.srcObject=s;return vid.play().then(function(){
-      camMsg('');
+      camMsg('');try{torchInit(stream.getVideoTracks()[0],$('#scTorch'))}catch(e){}
       if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code']})}catch(e){detector=null}}
       tick();
     });
@@ -14251,7 +14259,7 @@ function dnButtons(ky){
 
 /* cửa sổ nổi */
 function dnModal(html){$('#dnMc').innerHTML=html;$('#dnModal').hidden=false;$('#dnMc').scrollTop=0}
-function dnClose(){var lp=dnForm&&dnForm.loop;$('#dnModal').hidden=true;$('#dnMc').innerHTML='';dnForm=null;dnPhoto=null;if(lp&&curView==='dn'){dn.cam=true;dnHit=null;dnPend=null;dnStop();startCam('dn');dnRender();dnToCam()}else if(curView==='dn'&&dn.cam)dnToCam()}
+function dnClose(){shotClose();var lp=dnForm&&dnForm.loop;$('#dnModal').hidden=true;$('#dnMc').innerHTML='';dnForm=null;dnPhoto=null;if(lp&&curView==='dn'){dn.cam=true;dnHit=null;dnPend=null;dnStop();startCam('dn');dnRender();dnToCam()}else if(curView==='dn'&&dn.cam)dnToCam()}
 function dnApi(action,data,okMsg){
   return post(action,Object.assign({loai:dn.loai},data),pin).then(function(j){
     if(j.ok){if(okMsg)toast(okMsg);return j}
@@ -14353,7 +14361,7 @@ function dnOpen(ma,opt){
   if(dnSuaOK())h+='<div style="margin-top:12px"><button class="btn sec sm" data-dnx="edit">✎ Sửa thông tin khách</button></div>';
   dnModal(h);
   dnPhShow();
-  if(can){dnCalc();if(scan&&!r){var fi=$('#dnFile');if(fi)try{fi.click()}catch(e){}}}
+  if(can){dnCalc();if(scan&&!r)shotOpen();}
 }
 function dnPhShow(){
   var el=$('#dnPh');if(!el||!dnForm)return;
@@ -15064,6 +15072,7 @@ $('#v-dn').addEventListener('click',function(e){
     return;
   }
   if(e.target.closest('[data-dnx=done]'))return;
+  var tb0=e.target.closest('[data-torch]');if(tb0){if(stream)torchToggle(stream.getVideoTracks()[0],tb0);return}
   var scf=e.target.closest('[data-scf]');if(scf){scSet('frame',scf.getAttribute('data-scf'));scApplyUI();return}
   if(e.target.closest('[data-scmute]')){scSet('mute',!scCfg().mute);scApplyUI();if(scCfg().mute){try{speechSynthesis.cancel()}catch(x){}dnStop()}return}
 
@@ -15120,26 +15129,103 @@ $('#dnModal').addEventListener('click',function(e){
     }
     return;
   }
-  if(e.target.closest('#dnShot')){$('#dnFile').click();return}
+  if(e.target.closest('#dnShot')){shotOpen();return}
   if(e.target.closest('#dnSaveBtn')){dnSave();return}
 });
 $('#dnModal').addEventListener('input',function(e){if(e.target.id==='dnV'){if(dnForm)dnForm.typed=true;dnCalc()}});
 $('#dnModal').addEventListener('change',function(e){
   if(e.target.id==='dnFile'&&e.target.files[0]){
+    shotClose();
     var f=e.target.files[0],url=URL.createObjectURL(f);
-    var oc=$('#dnOcr');if(oc)oc.textContent='⏳ Đang đọc số từ ảnh…';
-    var imgEl=new Image();imgEl.src=url;
-    dnShrink(url,1000,0.72).then(function(s){dnPhoto=s;dnPhShow()}).catch(function(){toast('Không đọc được ảnh, chụp lại')})
-      .then(function(){return imgEl.decode()}).then(function(){return ocrRun(imgEl)}).catch(function(){return null})
-      .then(function(v){
-        URL.revokeObjectURL(url);var o2=$('#dnOcr'),inp=$('#dnV');if(!o2||!inp)return;
-        if(dnForm&&dnForm.typed){o2.textContent='';return} /* người đọc đã tự gõ số thì không ghi đè */
-        if(v==null||!isFinite(v)){o2.textContent='Chưa đọc được số. Hãy chụp gần màn hình LCD hơn hoặc nhập tay.';return}
-        inp.value=String(Math.round(v*10)/10).replace('.',',');dnCalc();if(dnForm)dnForm.typed=false;
-        o2.textContent='Số tự đọc, kiểm tra lại với ảnh rồi bấm Lưu. Sai thì bấm vào ô để sửa tay.';
-      });
+    dnPhotoIn(url,null);
   }
 });
+function dnToField(){
+  setTimeout(function(){var i=$('#dnV');if(i&&!$('#dnModal').hidden)i.scrollIntoView({block:'center',behavior:'smooth'})},80);
+  setTimeout(function(){var i=$('#dnV');if(i&&!$('#dnModal').hidden)i.scrollIntoView({block:'center'})},600);
+}
+/* crop: {x,y,w,h} theo tỉ lệ 0..1 của ảnh; null = đọc cả ảnh */
+function dnPhotoIn(url,crop){
+  var oc=$('#dnOcr');if(oc)oc.textContent='⏳ Đang đọc số từ ảnh…';
+  var imgEl=new Image();imgEl.src=url;
+  dnToField();
+  dnShrink(url,1000,0.72).then(function(s){dnPhoto=s;dnPhShow();dnToField()}).catch(function(){toast('Không đọc được ảnh, chụp lại')})
+    .then(function(){return imgEl.decode()}).then(function(){
+      if(!crop)return ocrRun(imgEl);
+      var W=imgEl.naturalWidth,H=imgEl.naturalHeight,px=0.04*crop.w,py=0.08*crop.h;
+      var x0=Math.max(0,crop.x-px),y0=Math.max(0,crop.y-py),x1=Math.min(1,crop.x+crop.w+px),y1=Math.min(1,crop.y+crop.h+py);
+      var c=document.createElement('canvas');c.width=Math.round((x1-x0)*W);c.height=Math.round((y1-y0)*H);
+      c.getContext('2d').drawImage(imgEl,x0*W,y0*H,c.width,c.height,0,0,c.width,c.height);
+      var ci=new Image();ci.src=c.toDataURL('image/jpeg',0.92);
+      return ci.decode().then(function(){return ocrRun(ci)}).then(function(v){return v!=null?v:ocrRun(imgEl)});
+    }).catch(function(){return null})
+    .then(function(v){
+      URL.revokeObjectURL(url);var o2=$('#dnOcr'),inp=$('#dnV');if(!o2||!inp)return;
+      if(dnForm&&dnForm.typed){o2.textContent='';return}
+      if(v==null||!isFinite(v)){o2.textContent='Chưa đọc được số. Hãy chụp gần màn hình LCD hơn, căn dòng số vào khung đỏ, hoặc nhập tay.';dnToField();return}
+      inp.value=String(Math.round(v*10)/10).replace('.',',');dnCalc();if(dnForm)dnForm.typed=false;
+      o2.textContent='Số tự đọc, kiểm tra lại với ảnh rồi bấm Lưu. Sai thì bấm vào ô để sửa tay.';
+      dnToField();
+    });
+}
+/* màn hình chụp ảnh đồng hồ: khung đỏ để căn dòng chỉ số */
+var shot=null;
+function torchInit(track,btn){
+  if(!btn)return;btn.hidden=true;btn.classList.remove('on');btn._on=false;
+  try{var cp=track&&track.getCapabilities&&track.getCapabilities();if(cp&&cp.torch)btn.hidden=false}catch(e){}
+}
+function torchToggle(track,btn){
+  if(!track)return;var on=!btn._on;
+  track.applyConstraints({advanced:[{torch:on}]}).then(function(){btn._on=on;btn.classList.toggle('on',on)}).catch(function(){toast('Máy không bật được đèn')});
+}
+function shotOpen(){
+  if(shot||!dnForm)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#dnFile').click();return}
+  var el=document.createElement('div');el.className='shotlay';
+  el.innerHTML='<div class="vw"><video playsinline muted autoplay></video><div class="fr"></div><div class="hint"></div></div>'
+    +'<div class="bar"><button data-shx="close">✕ Đóng</button><button data-shx="torch" hidden>🔦 Đèn</button><button class="cap" data-shx="cap" aria-label="Chụp"></button><button data-shx="phone">📱 Camera máy</button></div>';
+  document.body.appendChild(el);
+  shot={el:el,stream:null,track:null};
+  var v=el.querySelector('video');
+  var lay=function(){
+    var vw=el.querySelector('.vw'),fr=el.querySelector('.fr'),h=el.querySelector('.hint'),W=vw.clientWidth,H=vw.clientHeight;
+    var fw=W*0.86,fh=Math.min(fw/3,H*0.3),top=H*0.42-fh/2;
+    fr.style.top=top+'px';fr.style.height=fh+'px';h.style.top=(top+fh+10)+'px';h.textContent='Căn dòng chỉ số công tơ vào khung đỏ';
+  };
+  setTimeout(lay,50);window.addEventListener('resize',lay);shot.lay=lay;
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(st){
+    if(!shot){st.getTracks().forEach(function(t){t.stop()});return}
+    shot.stream=st;shot.track=st.getVideoTracks()[0];v.srcObject=st;v.play();
+    try{var cp=shot.track.getCapabilities&&shot.track.getCapabilities();if(cp&&cp.focusMode&&cp.focusMode.indexOf('continuous')>=0)shot.track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(function(){})}catch(e){}
+    var tb=el.querySelector('[data-shx=torch]');tb.hidden=true;try{var c2=shot.track.getCapabilities&&shot.track.getCapabilities();if(c2&&c2.torch)tb.hidden=false}catch(e){}
+  }).catch(function(){shotClose();toast('Không mở được camera trong app, dùng camera máy');var f=$('#dnFile');if(f)f.click()});
+  el.addEventListener('click',function(e){
+    var b=e.target.closest('[data-shx]');if(!b||!shot)return;var k=b.getAttribute('data-shx');
+    if(k==='close'){shotClose();return}
+    if(k==='phone'){shotClose();$('#dnFile').click();return}
+    if(k==='torch'){torchToggle(shot.track,b);return}
+    if(k==='cap')shotCap();
+  });
+}
+function shotClose(){
+  if(!shot)return;var s0=shot;shot=null;
+  try{window.removeEventListener('resize',s0.lay)}catch(e){}
+  try{if(s0.stream)s0.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+  s0.el.remove();
+}
+function shotCap(){
+  var el=shot.el,v=el.querySelector('video'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;
+  var box=el.querySelector('.vw'),cw=box.clientWidth,ch=box.clientHeight,fr=el.querySelector('.fr');
+  var sc=Math.max(cw/vw,ch/vh),ox=(vw*sc-cw)/2,oy=(vh*sc-ch)/2;
+  var fx=fr.offsetLeft,fy=fr.offsetTop,fw=fr.offsetWidth,fh=fr.offsetHeight;
+  var crop={x:Math.max(0,(fx+ox)/sc/vw),y:Math.max(0,(fy+oy)/sc/vh),w:Math.min(1,fw/sc/vw),h:Math.min(1,fh/sc/vh)};
+  var c=document.createElement('canvas');c.width=vw;c.height=vh;c.getContext('2d').drawImage(v,0,0,vw,vh);
+  c.toBlob(function(bl){
+    if(!bl){toast('Chụp lỗi, thử lại');return}
+    shotClose();
+    dnPhotoIn(URL.createObjectURL(bl),crop);
+  },'image/jpeg',0.92);
+}
 
 
 /* ---------- màn hình đầu: BẠN LÀ AI? ---------- */
@@ -15283,8 +15369,8 @@ $('#wKey').addEventListener('keydown',function(e){if(e.key==='Enter')$('#wOk').c
   history.replaceState(null,'',location.pathname+location.search);
 })();
 window.__app={temCanvas:temCanvas,check:check,checkPlate:checkPlate,parsePayload:parsePayload,payload:payload,eom:eom,layout:layout,reminders:reminders,msgFor:msgFor,S:S,
-  dnOpen:function(m,o){return dnOpen(m,o)},dnForm:function(){return dnForm},getDb:function(){return db},getMeta:function(){return meta},getCfg:function(){return cfg},getPending:function(){return pending},sync:sync,switchCho:switchCho,parseMoney:parseMoney,fmtMoney:fmtMoney,getMon:function(){return mon},dn:function(){return dn},dnQ:function(){return dnQ},buildXlsx:buildXlsx,dnReadXlsx:dnReadXlsx,dnParseCSV:dnParseCSV,dnMapRows:dnMapRows};
-var APP_VER='V1.6.3';
+  dnOpen:function(m,o){return dnOpen(m,o)},ocrRun:function(i){return ocrRun(i)},dnForm:function(){return dnForm},getDb:function(){return db},getMeta:function(){return meta},getCfg:function(){return cfg},getPending:function(){return pending},sync:sync,switchCho:switchCho,parseMoney:parseMoney,fmtMoney:fmtMoney,getMon:function(){return mon},dn:function(){return dn},dnQ:function(){return dnQ},buildXlsx:buildXlsx,dnReadXlsx:dnReadXlsx,dnParseCSV:dnParseCSV,dnMapRows:dnMapRows};
+var APP_VER='V1.7.0';
 (function(){
   var bar=document.getElementById('verBar'),txt=document.getElementById('verTxt'),btn=document.getElementById('sUpd'),lastChk=0,newV='';
   function paint(){
