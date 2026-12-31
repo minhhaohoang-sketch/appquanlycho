@@ -13120,7 +13120,13 @@ function tone(f,t0,d,vol){
 }
 function scMuted(){return scCfg().mute}
 function sndBip(){var c=scCfg();if(c.mute||!c.beep)return;acOn();tone(1000,0,0.12)}
-function sndErr(){var c=scCfg();if(c.mute||!c.err)return;acOn();tone(1900,0,0.09);tone(1900,0.14,0.09);tone(1900,0.28,0.09)}
+function buzz(f0,f1,d,vol){
+  if(!AC)return;try{var t=AC.currentTime,g=AC.createGain();
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);g.gain.setValueAtTime(vol,t+d-0.06);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  g.connect(AC.destination);
+  [0,7].forEach(function(det){var o=AC.createOscillator();o.type='sawtooth';o.detune.value=det;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);o.connect(g);o.start(t);o.stop(t+d+0.02)})}catch(e){}
+}
+function sndErr(){var c=scCfg();if(c.mute||!c.err)return;acOn();buzz(440,320,0.55,0.7)}
 var scVoice=null;
 function scPickVoice(){
   try{var vs=speechSynthesis.getVoices()||[];scVoice=vs.filter(function(v){return /^vi/i.test(v.lang)})[0]||null}catch(e){scVoice=null}return scVoice;
@@ -15278,7 +15284,7 @@ $('#wKey').addEventListener('keydown',function(e){if(e.key==='Enter')$('#wOk').c
 })();
 window.__app={temCanvas:temCanvas,check:check,checkPlate:checkPlate,parsePayload:parsePayload,payload:payload,eom:eom,layout:layout,reminders:reminders,msgFor:msgFor,S:S,
   dnOpen:function(m,o){return dnOpen(m,o)},dnForm:function(){return dnForm},getDb:function(){return db},getMeta:function(){return meta},getCfg:function(){return cfg},getPending:function(){return pending},sync:sync,switchCho:switchCho,parseMoney:parseMoney,fmtMoney:fmtMoney,getMon:function(){return mon},dn:function(){return dn},dnQ:function(){return dnQ},buildXlsx:buildXlsx,dnReadXlsx:dnReadXlsx,dnParseCSV:dnParseCSV,dnMapRows:dnMapRows};
-var APP_VER='V1.6.2';
+var APP_VER='V1.6.3';
 (function(){
   var bar=document.getElementById('verBar'),txt=document.getElementById('verTxt'),btn=document.getElementById('sUpd'),lastChk=0,newV='';
   function paint(){
