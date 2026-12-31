@@ -13501,7 +13501,7 @@ function renderAdm(){
   (meta.chos||[]).forEach(function(c){
     h+='<div class="card" data-card="'+esc(c.id)+'"><b style="font-size:18px">'+esc(c.ten)+'</b> <span class="muted">'+(c.id===cfg.cho?'(đang mở)':'')+'</span>'
       +'<div class="flex" style="margin-top:8px"><button class="btn sm" data-ad="open" data-id="'+esc(c.id)+'">Mở chợ này</button><button class="btn sec sm" data-ad="edit" data-id="'+esc(c.id)+'">Sửa</button></div>'
-      +'<div class="flex" style="margin-top:8px"><button class="btn sec sm" data-ad="nv" data-id="'+esc(c.id)+'">Quản lý PIN nhân viên, bảo vệ</button></div>'
+      +'<div class="flex" style="margin-top:8px"><button class="btn sec sm" data-ad="nv" data-id="'+esc(c.id)+'">Quản lý PIN nhân viên, bảo vệ</button><button class="btn sec sm" data-ad="wipe" data-id="'+esc(c.id)+'" style="color:#b91c1c">🗑 Xóa dữ liệu thử</button></div>'
       +'<div class="nvbox" data-nv="'+esc(c.id)+'"></div></div>';
   });
   if(!(meta.chos||[]).length)h+='<div class="card muted">Chưa có chợ nào. Bấm "+ Thêm chợ".</div>';
@@ -13542,6 +13542,7 @@ $('#adList').addEventListener('click',function(e){
   if(act==='edit'){openAdForm(id);return}
   if(act==='common'){copyLink(location.href.split('#')[0]);return}
   if(act==='nv'){loadNV(id);return}
+  if(act==='wipe'){wipeUI(id);return}
   if(act==='addnv'){
     var box=$('[data-nv="'+id+'"]'),pn=box.querySelector('.nvpin').value.trim(),nm=box.querySelector('.nvname').value.trim();
     adm('addNV',{cho:id,pin:pn,ten:nm,vaiTro:(box.querySelector('.nvrole')||{}).value||''}).then(function(j){if(!j.ok){toast('Lỗi: '+(j.message||j.error),4500);return}loadNV(id)});
@@ -13853,6 +13854,7 @@ function dmyhm(iso){var d=new Date(iso);return isNaN(d)?'':dmy(iso)+' '+pad(d.ge
 function kyLabel(t){var m=/^T(\d\d)-(\d{4})$/.exec(t||'');return m?'tháng '+m[1]+'/'+m[2]:(t||'')}
 function dnU(){return DNL[dn.loai]}
 function dnKy(){if(!dn.d)return null;return dn.d.ky.filter(function(k){return k.id===dn.d.kySel})[0]||null}
+function dnSuaOK(){return !meta.viewer&&!!pin&&(meta.role==='admin'||meta.role==='tp')}
 function dnQuanLy(){return !meta.viewer&&meta.role!=='bv'&&!!pin}
 function dnOwner(){return meta.role==='admin'&&!meta.viewer}
 
@@ -14042,10 +14044,11 @@ function dnOpen(ma,opt){
       +'<label>Chỉ số mới ('+u.unit+')</label><input id="dnV" type="text" inputmode="decimal" autocomplete="off" value="'+(r?esc(String(r.v)):'')+'" style="font-size:26px;font-weight:700">'
       +'<div class="sum" id="dnCalc"></div><div id="dnWarn"></div>'
       +'<div class="flex"><button class="btn sec" data-dnx="close">Đóng</button><button class="btn green" id="dnSaveBtn">Lưu</button></div>'
-      +(dnQuanLy()?'<div style="margin-top:10px"><button class="btn sec sm" data-dnx="edit">Sửa tên, SĐT, địa chỉ</button></div>':'');
+      ;
   }else{
     h+=(ky.mo?'':'<div class="warnbox">Kỳ này đã kết thúc nên không sửa được số.</div>')+'<div class="flex" style="margin-top:10px"><button class="btn sec" data-dnx="close">Đóng</button></div>';
   }
+  if(dnSuaOK())h+='<div style="margin-top:12px"><button class="btn sec sm" data-dnx="edit">✎ Sửa thông tin khách</button></div>';
   dnModal(h);
   dnPhShow();
   if(can){dnCalc();if(!r){var fi=$('#dnFile');if(fi)try{fi.click()}catch(e){}}}
@@ -14515,6 +14518,47 @@ function temXGo(){
 $('#remX').addEventListener('click',temXUI);
 $('#monX').addEventListener('click',temXUI);
 $('#dnModal').addEventListener('click',function(e){if(e.target.closest('#txGo'))temXGo()});
+/* ---------- xóa sạch dữ liệu thử (chỉ người quản lý) ---------- */
+var wipeS={id:'',bk:false};
+function wipeUI(id){
+  var c=chOf(id)||{ten:id};wipeS={id:id,bk:false};
+  dnModal('<b style="font-size:18px;color:#b91c1c">Xóa sạch dữ liệu thử</b>'
+    +'<div class="muted" style="margin:4px 0 8px">Chợ: <b>'+esc(c.ten)+'</b>. Không xóa: chợ, nhân viên, PIN, đơn giá và tiền tố mã. Không khôi phục được.</div>'
+    +'<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" class="wpC" value="dien" checked style="width:22px;height:22px"> Điện (khách, kỳ đọc, số đã chốt, ảnh)</label>'
+    +'<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" class="wpC" value="nuoc" checked style="width:22px;height:22px"> Nước (khách, kỳ đọc, số đã chốt, ảnh)</label>'
+    +'<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" class="wpC" value="tem" checked style="width:22px;height:22px"> Tem xe (xe, tem, thu tiền)</label>'
+    +'<div class="card" style="margin:10px 0"><b>Bước 1.</b> Tải file Excel sao lưu<br><button class="btn sec sm" id="wpBk" style="margin-top:6px">⬇ Tải file sao lưu</button><div class="muted" id="wpBkM" style="margin-top:4px">Chưa tải. Ảnh đồng hồ không nằm trong file sao lưu.</div></div>'
+    +'<div class="card" style="margin:10px 0"><b>Bước 2.</b> Gõ chữ <b>XOA</b> rồi bấm xóa<input id="wpTxt" type="text" class="pw" name="ma-xoa" autocomplete="off" autocapitalize="characters" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="XOA" style="margin-top:6px"></div>'
+    +'<div class="muted" id="wpM" style="margin:6px 0"></div>'
+    +'<div class="flex"><button class="btn sec" data-dnx="close">Đóng</button><button class="btn" id="wpGo" style="background:#b91c1c" disabled>🗑 Xóa sạch</button></div>');
+}
+function wipePham(){return Array.prototype.map.call(document.querySelectorAll('#dnMc .wpC:checked'),function(x){return x.value})}
+function wipeSync(){var ok=wipeS.bk&&$('#wpTxt').value.trim().toUpperCase()==='XOA'&&wipePham().length>0;$('#wpGo').disabled=!ok}
+function wipeBackup(){
+  var ph=wipePham(),m=$('#wpBkM');if(!ph.length){m.textContent='Chọn ít nhất một mục';return}
+  var b=$('#wpBk');b.disabled=true;m.textContent='Đang lấy dữ liệu…';
+  post('dnSaoLuu',{pham:ph},cfg.key,wipeS.id).then(function(j){
+    if(!j.ok)throw new Error(j.message||j.error);
+    var c=chOf(wipeS.id)||{ten:wipeS.id},tot=0;
+    var sheets=j.sheets.map(function(f){tot+=f.rows.length;return {name:f.name,title:'Sao lưu '+f.name,sub:'Chợ: '+c.ten+' · '+vn(todayISO()),heads:['STT'].concat(f.head),widths:[6].concat(f.head.map(function(){return 18})),kinds:['stt'].concat(f.head.map(function(){return 't'})),rows:f.rows.map(function(r){return [0].concat(r)})}});
+    var fn='Sao_luu_'+noAccent(c.ten).replace(/[^A-Za-z0-9]+/g,'_')+'_'+todayISO()+'.xlsx';
+    dnDownload(fn,buildSimpleXlsx(sheets));
+    wipeS.bk=true;m.innerHTML='✅ Đã tải <b>'+esc(fn)+'</b> ('+tot+' dòng). Kiểm tra file trong thư mục Tải xuống.';b.disabled=false;wipeSync();
+  }).catch(function(e){m.textContent='Lỗi: '+(e.message||'không có mạng');b.disabled=false});
+}
+function wipeGo(){
+  var ph=wipePham(),c=chOf(wipeS.id)||{ten:wipeS.id};
+  if(!confirm('Xóa sạch dữ liệu thử ('+ph.join(', ')+') của '+c.ten+'? Không khôi phục được.'))return;
+  var b=$('#wpGo');b.disabled=true;$('#wpM').textContent='Đang xóa…';
+  post('dnXoaThu',{pham:ph},cfg.key,wipeS.id).then(function(j){
+    if(!j.ok)throw new Error(j.message||j.error);
+    var d=j.dem||{},t=Object.keys(d).filter(function(k){return k!=='anh'}).map(function(k){return k+': '+d[k]}).join(' · ');
+    $('#wpM').innerHTML='✅ Đã xóa. '+esc(t)+(d.anh!=null?' · ảnh: '+d.anh:'');
+    dn.d=null;mon.d=null;if(wipeS.id===cfg.cho){try{pull()}catch(e){}}
+  }).catch(function(e){$('#wpM').textContent='Lỗi: '+(e.message||'không có mạng');b.disabled=false});
+}
+$('#dnModal').addEventListener('click',function(e){if(e.target.closest('#wpBk'))wipeBackup();else if(e.target.closest('#wpGo'))wipeGo()});
+$('#dnModal').addEventListener('input',function(e){if(e.target.id==='wpTxt'||e.target.classList.contains('wpC')){if(e.target.classList.contains('wpC')){wipeS.bk=false;$('#wpBkM').textContent='Đã đổi lựa chọn, tải lại file sao lưu.'}wipeSync()}});
 function dnDownload(name,blob){
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},5000);
@@ -14608,10 +14652,17 @@ $('#dnModal').addEventListener('click',function(e){
     else if(a==='impok')dnImpGo();
     else if(a==='xgo')dnExportGo();
     else if(a==='edit'&&dnForm){
-      var k=dnForm.k,t=prompt('Tên khách:',k.ten);if(t===null)return;
-      var s=prompt('Số điện thoại:',k.sdt);if(s===null)return;
-      var d2=prompt('Địa chỉ:',k.diaChi);if(d2===null)return;
-      dnApi('dnKhachSua',{ma:k.ma,ten:t,sdt:s,diaChi:d2},'Đã sửa').then(function(j){if(j){dnClose();dnLoad()}});
+      var k=dnForm.k;
+      dnModal('<b style="font-size:18px">Sửa thông tin khách</b><div class="muted" style="margin:4px 0 8px">Mã khách <b>'+esc(k.ma)+'</b> không đổi được. Số đã đọc không bị ảnh hưởng.</div>'
+        +'<label>Tên khách</label><input id="ekTen" type="text" autocomplete="off" value="'+esc(k.ten||'')+'">'
+        +'<label>Số điện thoại</label><input id="ekSdt" type="tel" autocomplete="off" value="'+esc(k.sdt||'')+'">'
+        +'<label>Địa chỉ</label><input id="ekDc" type="text" autocomplete="off" value="'+esc(k.diaChi||'')+'">'
+        +'<div class="flex" style="margin-top:10px"><button class="btn sec" data-dnx="close">Hủy</button><button class="btn green" data-dnx="editok">Lưu</button></div>');
+    }
+    else if(a==='editok'&&dnForm){
+      var t2=$('#ekTen').value.trim();if(!t2){toast('Tên khách không được để trống');return}
+      b.disabled=true;
+      dnApi('dnKhachSua',{ma:dnForm.k.ma,ten:t2,sdt:$('#ekSdt').value.trim(),diaChi:$('#ekDc').value.trim()},'Đã sửa thông tin khách').then(function(j){if(j){dnClose();dnLoad()}else b.disabled=false});
     }
     else if(a==='photo'&&dnForm){
       b.disabled=true;b.textContent='Đang tải ảnh…';
