@@ -206,7 +206,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-br
   <section id="v-dn" class="view">
     <div class="chips" id="dnSw"></div>
     <div id="dnInfo"></div>
-    <div id="dnCamBox" hidden><div class="cam"><video id="vid2" playsinline muted autoplay></video><div class="reticle"></div><div id="camMsg2"></div></div><div class="cambar"><span class="muted">Khung:</span><button data-scf="nho">Nhỏ</button><button data-scf="vua">Vừa</button><button data-scf="lon">Lớn</button><button data-scmute="1" id="scMute">🔊</button></div><div class="muted" style="text-align:center;margin:4px 0">Đưa mã QR dán ở sạp vào khung</div></div>
+    <div id="dnCamBox" hidden><div class="cam"><video id="vid2" playsinline muted autoplay></video><div class="reticle"></div><div id="camMsg2"></div></div><div class="cambar"><span class="muted">Khung:</span><button data-scf="nho">Nhỏ</button><button data-scf="vua">Vừa</button><button data-scf="lon">Lớn</button><button data-scmute="1" id="scMute">🔊</button><button data-dnoff="1" style="background:#dc2626;color:#fff;border-color:#dc2626">✕ Tắt camera</button></div><div class="muted" style="text-align:center;margin:4px 0">Đưa mã QR dán ở sạp vào khung</div></div>
     <div id="dnPick" hidden></div>
     <div><button id="dnScan" class="fab">📷 Quét mã sạp</button></div>
     <input id="dnQ" type="search" autocomplete="off" placeholder="🔍 Tìm theo tên hoặc mã KH" class="dsearch">
@@ -14130,7 +14130,7 @@ function dnRender(){
       +dnButtons(ky)+'</div>';
   }
   info.innerHTML=h;
-  $('#dnScan').hidden=!(ky&&ky.mo&&!meta.viewer)||(dn.view==='bang'&&!dn.cam);
+  $('#dnScan').hidden=!(ky&&ky.mo&&!meta.viewer)||(dn.view==='bang'&&!dn.cam)||dn.cam;
   $('#dnScan').textContent=dn.cam?'✕ Tắt camera':'📷 Quét QR';
   $('#dnCamBox').hidden=!dn.cam;scApplyUI();if(!dn.cam)dnStop();
   $('#dnPick').hidden=!dn.cam;if(dn.cam&&!$('#dnPick').innerHTML)dnPickShow('');
@@ -14245,7 +14245,7 @@ function dnButtons(ky){
 
 /* cửa sổ nổi */
 function dnModal(html){$('#dnMc').innerHTML=html;$('#dnModal').hidden=false;$('#dnMc').scrollTop=0}
-function dnClose(){var lp=dnForm&&dnForm.loop;$('#dnModal').hidden=true;$('#dnMc').innerHTML='';dnForm=null;dnPhoto=null;if(lp&&curView==='dn'){dn.cam=true;dnHit=null;dnPend=null;dnStop();startCam('dn');dnRender();dnToCam()}}
+function dnClose(){var lp=dnForm&&dnForm.loop;$('#dnModal').hidden=true;$('#dnMc').innerHTML='';dnForm=null;dnPhoto=null;if(lp&&curView==='dn'){dn.cam=true;dnHit=null;dnPend=null;dnStop();startCam('dn');dnRender();dnToCam()}else if(curView==='dn'&&dn.cam)dnToCam()}
 function dnApi(action,data,okMsg){
   return post(action,Object.assign({loai:dn.loai},data),pin).then(function(j){
     if(j.ok){if(okMsg)toast(okMsg);return j}
@@ -14288,7 +14288,7 @@ function dnScanSeen(r){
   dnHitT=setTimeout(function(){dnHitT=null;dnHit=null;dnPend=null;dnStop();dnPickShow('')},700);
 }
 function dnScan(raw){dnScanSeen({code:raw})}
-function dnToCam(){setTimeout(function(){var b=$('#dnCamBox');if(b&&!b.hidden)b.scrollIntoView({block:'start',behavior:'smooth'})},60)}
+function dnToCam(){var go=function(sm){var b=$('#dnCamBox');if(b&&!b.hidden)b.scrollIntoView({block:'start',behavior:sm?'smooth':'auto'})};setTimeout(function(){go(true)},60);setTimeout(function(){go(false)},700)}
 document.addEventListener('click',function(e){
   var scs=e.target.closest('[data-scsp]');if(scs){scSet('speed',scs.getAttribute('data-scsp'));scSettingsUI();return}
   if(e.target.closest('[data-sctest]')){
@@ -15050,7 +15050,7 @@ $('#v-dn').addEventListener('click',function(e){
   if((b=e.target.closest('[data-xc-lbl]'))){return}
   if((b=e.target.closest('[data-dnsort]'))){var w=b.getAttribute('data-dnsort')==='2'?'oso':'use';dn.sort=dn.sort===w?'ord':w;dnRender();return}
   if((b=e.target.closest('[data-dna]'))){var mb3=$('#dnMenuBox');if(mb3)mb3.hidden=true;dnAction(b.getAttribute('data-dna'));return}
-  if(e.target.closest('#dnScan')){
+  if(e.target.closest('#dnScan,[data-dnoff]')){
     dn.cam=!dn.cam;acOn();
     if(dn.cam){scPickVoice();startCam('dn')}else{stopCam();dnStop();dnHit=null;dnPend=null}
     dnRender();
@@ -15278,7 +15278,7 @@ $('#wKey').addEventListener('keydown',function(e){if(e.key==='Enter')$('#wOk').c
 })();
 window.__app={temCanvas:temCanvas,check:check,checkPlate:checkPlate,parsePayload:parsePayload,payload:payload,eom:eom,layout:layout,reminders:reminders,msgFor:msgFor,S:S,
   dnOpen:function(m,o){return dnOpen(m,o)},dnForm:function(){return dnForm},getDb:function(){return db},getMeta:function(){return meta},getCfg:function(){return cfg},getPending:function(){return pending},sync:sync,switchCho:switchCho,parseMoney:parseMoney,fmtMoney:fmtMoney,getMon:function(){return mon},dn:function(){return dn},dnQ:function(){return dnQ},buildXlsx:buildXlsx,dnReadXlsx:dnReadXlsx,dnParseCSV:dnParseCSV,dnMapRows:dnMapRows};
-var APP_VER='V1.6.1';
+var APP_VER='V1.6.2';
 (function(){
   var bar=document.getElementById('verBar'),txt=document.getElementById('verTxt'),btn=document.getElementById('sUpd'),lastChk=0,newV='';
   function paint(){
