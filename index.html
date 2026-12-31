@@ -14259,7 +14259,7 @@ function dnButtons(ky){
 
 /* cửa sổ nổi */
 function dnModal(html){$('#dnMc').innerHTML=html;$('#dnModal').hidden=false;$('#dnMc').scrollTop=0}
-function dnClose(){shotClose();var lp=dnForm&&dnForm.loop;$('#dnModal').hidden=true;$('#dnMc').innerHTML='';dnForm=null;dnPhoto=null;if(lp&&curView==='dn'){dn.cam=true;dnHit=null;dnPend=null;dnStop();startCam('dn');dnRender();dnToCam()}else if(curView==='dn'&&dn.cam)dnToCam()}
+function dnClose(){shotClose();var lp=dnForm&&dnForm.loop;$('#dnModal').hidden=true;$('#dnMc').innerHTML='';dnForm=null;dnPhoto=null;if(lp&&curView==='dn'){dn.cam=true;dnHit=null;dnPend=null;dnLock=null;dnStop();startCam('dn');dnRender();dnToCam()}else if(curView==='dn'&&dn.cam)dnToCam()}
 function dnApi(action,data,okMsg){
   return post(action,Object.assign({loai:dn.loai},data),pin).then(function(j){
     if(j.ok){if(okMsg)toast(okMsg);return j}
@@ -14268,8 +14268,9 @@ function dnApi(action,data,okMsg){
 }
 
 /* quét mã */
-var dnPend=null,dnSt=null,dnStI=null;
+var dnPend=null,dnSt=null,dnStI=null,dnLock=null,dnLockT=null;
 function dnStop(){clearInterval(dnStI);dnStI=null;dnSt=null}
+function dnCancelLock(){dnLock=null;dnHit=null;dnPend=null;clearTimeout(dnHitT);dnHitT=null;clearTimeout(dnLockT);dnStop();dnPickShow('')}
 function dnSnd(key,kind){
   if(dnSt===key)return;dnStop();dnSt=key;
   if(kind==='err'){sndErr();dnStI=setInterval(sndErr,1000)}
@@ -14277,12 +14278,16 @@ function dnSnd(key,kind){
 function dnScanSeen(r){
   if(!dn.d||!$('#dnModal').hidden)return;
   var now=Date.now();
+  if(dnLock){/* đang giữ thẻ khách: bỏ qua mã khác; khách đã đọc thì còi chỉ kêu khi mã còn trong khung */
+    if(dnLock.read&&r&&r.code&&String(r.code).trim().toUpperCase()===dnLock.k.ma.toUpperCase()){
+      dnSnd('k:'+dnLock.k.ma,'err');clearTimeout(dnLockT);dnLockT=setTimeout(dnStop,700)}
+    return}
   if(!r){/* không thấy mã: chờ hết giờ rồi mới coi là rời khung */
-    if(!dnHitT)dnHitT=setTimeout(function(){dnHitT=null;dnHit=null;dnPend=null;dnStop();dnPickShow('')},600);return}
+    if(!dnHitT)dnHitT=setTimeout(function(){dnHitT=null;dnHit=null;dnPend=null;dnLock=null;dnStop();dnPickShow('')},600);return}
   clearTimeout(dnHitT);dnHitT=null;
   var key,kind,msg='',k=null;
   if(r.multi){key='multi';kind='err';msg='Có nhiều mã trong khung, hãy đưa gần mã cần quét'}
-  else if(r.small){dnHit=null;dnPend=null;dnStop();dnPickShow('Đưa camera lại gần mã');
+  else if(r.small){dnHit=null;dnPend=null;dnLock=null;dnStop();dnPickShow('Đưa camera lại gần mã');
     dnHitT=setTimeout(function(){dnHitT=null;dnPickShow('')},600);return}
   else{
     var code=String(r.code||'').trim().toUpperCase();
@@ -14294,12 +14299,13 @@ function dnScanSeen(r){
     dnStop();if(dnHit){dnHit=null;dnPickShow('')}
     return}
   if(now-dnPend.t<450)return;
-  if(dnSt===key){/* đang giữ: chỉ giữ hiển thị */dnHitT=setTimeout(function(){dnHitT=null;dnHit=null;dnPend=null;dnStop();dnPickShow('')},700);return}
+  if(dnSt===key){/* đang giữ: chỉ giữ hiển thị */dnHitT=setTimeout(function(){dnHitT=null;dnHit=null;dnPend=null;dnLock=null;dnStop();dnPickShow('')},700);return}
   dnHit=k||null;dnPickShow(msg);
   if(navigator.vibrate)navigator.vibrate(kind==='ok'?60:[120,60,120]);
   if(kind==='ok'){dnSt=key;dnStop();dnSt=key;sndBip();scSpeak(scText(k))}
   else{dnSnd(key,'err');if(k)scSpeak('Đã đọc rồi')}
-  dnHitT=setTimeout(function(){dnHitT=null;dnHit=null;dnPend=null;dnStop();dnPickShow('')},700);
+  if(k){dnLock={k:k,read:kind==='err'};dnPend=null;if(kind==='err'){clearTimeout(dnLockT);dnLockT=setTimeout(dnStop,700)}return}
+  dnHitT=setTimeout(function(){dnHitT=null;dnHit=null;dnPend=null;dnLock=null;dnStop();dnPickShow('')},700);
 }
 function dnScan(raw){dnScanSeen({code:raw})}
 function dnToCam(){var go=function(sm){var b=$('#dnCamBox');if(b&&!b.hidden)b.scrollIntoView({block:'start',behavior:sm?'smooth':'auto'})};setTimeout(function(){go(true)},60);setTimeout(function(){go(false)},700)}
@@ -14329,11 +14335,12 @@ function dnPickShow(err){
   if(dnHit){
     var r=dnDocMap()[dnHit.ma];
     box.innerHTML='<div class="card" style="margin:6px 0;border:2px solid '+(r?'#dc2626':'#22c55e')+'">'+dnInfoHtml(dnHit,false)
-      +(r?'<button class="btn dnread" data-dnx="done" style="width:100%;margin-top:8px;font-size:18px;padding:14px">ĐÃ ĐỌC RỒI</button></div>'
-         :'<button class="btn green" data-dnx="pick" style="width:100%;margin-top:8px;font-size:18px;padding:14px">✔ Chọn khách này</button></div>');
+      +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec" data-dnx="cancel" style="flex:1;font-size:18px;padding:14px">✕ HỦY</button>'
+      +(r?'<button class="btn dnread" data-dnx="done" style="flex:1.4;font-size:18px;padding:14px">ĐÃ ĐỌC RỒI</button>'
+         :'<button class="btn green" data-dnx="pick" style="flex:1.4;font-size:18px;padding:14px">✔ CHỌN</button>')+'</div></div>';
   }else{
     box.innerHTML='<div class="card" style="margin:6px 0;text-align:center;'+(err?'color:#dc2626':'')+'">'+(err||'Đưa mã QR vào giữa khung')+'</div>'
-      +'<button class="btn green" disabled style="width:100%;font-size:18px;padding:14px;opacity:.5">✔ Chọn khách này</button>';
+      +'<div style="display:flex;gap:8px"><button class="btn sec" disabled style="flex:1;font-size:18px;padding:14px;opacity:.5">✕ HỦY</button><button class="btn green" disabled style="flex:1.4;font-size:18px;padding:14px;opacity:.5">✔ CHỌN</button></div>';
   }
 }
 
@@ -14365,7 +14372,7 @@ function dnOpen(ma,opt){
 }
 function dnPhShow(){
   var el=$('#dnPh');if(!el||!dnForm)return;
-  if(dnPhoto){el.innerHTML='<img src="'+dnPhoto.url+'" style="width:100%;border-radius:10px;display:block">';return}
+  if(dnPhoto){el.innerHTML='<img src="'+dnPhoto.url+'" style="width:100%;max-height:150px;object-fit:contain;background:#000;border-radius:10px;display:block">';var sb=$('#dnShot');if(sb)sb.textContent='🔄 Chụp lại ảnh';return}
   var r=dnForm.r;
   if(r&&r.anh==='local'){
     var op=dnQ.filter(function(o){return o.id===r.opId})[0];
@@ -15072,11 +15079,12 @@ $('#v-dn').addEventListener('click',function(e){
     return;
   }
   if(e.target.closest('[data-dnx=done]'))return;
+  if(e.target.closest('[data-dnx=cancel]')){dnCancelLock();return}
   var tb0=e.target.closest('[data-torch]');if(tb0){if(stream)torchToggle(stream.getVideoTracks()[0],tb0);return}
   var scf=e.target.closest('[data-scf]');if(scf){scSet('frame',scf.getAttribute('data-scf'));scApplyUI();return}
   if(e.target.closest('[data-scmute]')){scSet('mute',!scCfg().mute);scApplyUI();if(scCfg().mute){try{speechSynthesis.cancel()}catch(x){}dnStop()}return}
 
-  if(e.target.closest('[data-dnx=pick]')){if(dnHit){var ma=dnHit.ma;dnHit=null;dnStop();dnPend=null;dn.cam=false;stopCam();dnRender();dnOpen(ma,{loop:true})}return}
+  if(e.target.closest('[data-dnx=pick]')){if(dnHit){var ma=dnHit.ma;dnHit=null;dnStop();dnPend=null;dnLock=null;dn.cam=false;stopCam();dnRender();dnOpen(ma,{loop:true})}return}
   if((b=e.target.closest('.dt'))){dnOpen(b.getAttribute('data-ma'));return}
 });
 $('#v-dn').addEventListener('change',function(e){if(e.target.id==='dnKySel'){dn.ky=e.target.value;var op2=dn.d.ky.filter(function(k){return k.mo})[0];dn.pick=!(op2&&op2.id===dn.ky);dnLoad(dn.ky)}});
@@ -15370,7 +15378,7 @@ $('#wKey').addEventListener('keydown',function(e){if(e.key==='Enter')$('#wOk').c
 })();
 window.__app={temCanvas:temCanvas,check:check,checkPlate:checkPlate,parsePayload:parsePayload,payload:payload,eom:eom,layout:layout,reminders:reminders,msgFor:msgFor,S:S,
   dnOpen:function(m,o){return dnOpen(m,o)},ocrRun:function(i){return ocrRun(i)},dnForm:function(){return dnForm},getDb:function(){return db},getMeta:function(){return meta},getCfg:function(){return cfg},getPending:function(){return pending},sync:sync,switchCho:switchCho,parseMoney:parseMoney,fmtMoney:fmtMoney,getMon:function(){return mon},dn:function(){return dn},dnQ:function(){return dnQ},buildXlsx:buildXlsx,dnReadXlsx:dnReadXlsx,dnParseCSV:dnParseCSV,dnMapRows:dnMapRows};
-var APP_VER='V1.7.0';
+var APP_VER='V1.7.1';
 (function(){
   var bar=document.getElementById('verBar'),txt=document.getElementById('verTxt'),btn=document.getElementById('sUpd'),lastChk=0,newV='';
   function paint(){
