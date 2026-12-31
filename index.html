@@ -270,6 +270,12 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-br
       <div class="flex" style="margin-top:10px"><button id="sSave" class="btn">Lưu và đồng bộ</button></div>
       <div class="muted" id="sInfo" style="margin-top:8px"></div>
     </div>
+    <div class="card" id="sVerBox">
+      <b>Phiên bản app</b>
+      <div class="muted" id="sVer" style="margin-top:4px"></div>
+      <div class="flex" style="margin-top:8px"><button id="sUpd" class="btn sec">⟳ Cập nhật app</button></div>
+      <div class="muted" id="sUpdMsg" style="margin-top:6px"></div>
+    </div>
     <div class="card" id="sAdmBox" hidden>
       <b>Quản trị nhiều chợ</b>
       <div class="muted">Máy này dùng khóa của người quản lý: chọn chợ ở góc trên, hoặc vào Quản trị để thêm chợ, nhân viên.</div>
@@ -14967,6 +14973,25 @@ $('#wKey').addEventListener('keydown',function(e){if(e.key==='Enter')$('#wOk').c
 })();
 window.__app={temCanvas:temCanvas,check:check,checkPlate:checkPlate,parsePayload:parsePayload,payload:payload,eom:eom,layout:layout,reminders:reminders,msgFor:msgFor,S:S,
   getDb:function(){return db},getMeta:function(){return meta},getCfg:function(){return cfg},getPending:function(){return pending},sync:sync,switchCho:switchCho,parseMoney:parseMoney,fmtMoney:fmtMoney,getMon:function(){return mon},dn:function(){return dn},dnQ:function(){return dnQ},buildXlsx:buildXlsx,dnReadXlsx:dnReadXlsx,dnParseCSV:dnParseCSV,dnMapRows:dnMapRows};
+var APP_VER='2026-12-31-b';
+(function(){
+  var v=document.getElementById('sVer');if(v)v.textContent='Bản '+APP_VER+(navigator.onLine?'':' · đang không có mạng');
+  function latest(){return fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/var APP_VER='([^']+)'/.exec(t);return m?m[1]:null})}
+  document.addEventListener('click',function(e){
+    if(!e.target.closest('#sUpd'))return;
+    var b=e.target.closest('#sUpd'),msg=document.getElementById('sUpdMsg');b.disabled=true;msg.textContent='Đang kiểm tra bản mới…';
+    latest().then(function(nv){
+      if(!nv)throw new Error('Không có mạng hoặc không tải được trang');
+      msg.textContent=(nv===APP_VER?'Đang là bản mới nhất ('+nv+'). Tải lại cho chắc…':'Có bản mới '+nv+'. Đang cập nhật…');
+      var p=[];
+      if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
+      if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+      return Promise.all(p);
+    }).then(function(){setTimeout(function(){location.replace(location.pathname+'?v='+Date.now()+location.hash)},400)})
+    .catch(function(er){msg.textContent='Lỗi: '+(er.message||er);b.disabled=false});
+  });
+  if(navigator.onLine)setTimeout(function(){latest().then(function(nv){if(nv&&nv!==APP_VER){try{toast('Có bản app mới. Vào Cài đặt > Cập nhật app',7000)}catch(e){}}}).catch(function(){})},4000);
+})();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
 window.addEventListener('online',sync);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){sync();if(curView==='scan')startCam('scan');else if(curView==='dn'&&dn.cam)startCam('dn')}else stopCam()});
