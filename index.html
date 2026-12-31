@@ -35,7 +35,7 @@ table.xt{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:
 .xt th.sl,.xt td.sl{padding-left:2px;padding-right:2px;text-align:center}.xt .sl{position:sticky;left:0;z-index:2}.xt .sl2{position:sticky;left:40px;z-index:2}
 .xt tr.xc th.sl,.xt tr.xh th.sl,.xt tr.xc th.sl2,.xt tr.xh th.sl2{z-index:6}
 .xt td.n{text-align:right}.xt td.c{text-align:center}
-.xt tr.un td{background:#fffbeb}.xt tr.wn td{background:#ffedd5}.xt tr.ok td{background:#fff}
+.xt tr.un td{background:#fff5f5;color:#dc2626}.xt tr.wn td{background:#ffedd5;color:#15803d}.xt tr.ok td{background:#fff;color:#15803d}.xt tfoot td{color:#0f172a!important}.xt td.sl b{font-size:11px;margin-right:1px}
 .xt tfoot td{position:sticky;bottom:0;z-index:3;background:#e2e8f0;font-weight:700;border-top:1px solid #94a3b8}
 #verBar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#f1f5f9;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;display:flex;justify-content:center;align-items:center;gap:10px;height:26px;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box}
 #verBar button{border:0;background:none;color:#0369a1;font-weight:700;font-size:12px;padding:4px 8px}
@@ -78,6 +78,7 @@ select{min-height:40px;padding:6px 8px;border:1px solid #94a3b8;border-radius:10
 .dnread{background:#dc2626!important;color:#fff!important;animation:dnblink .5s steps(2,start) infinite}@keyframes dnblink{50%{background:#fecaca!important;color:#7f1d1d!important}}
 .cambar{display:flex;gap:6px;justify-content:center;align-items:center;margin:6px 0;flex-wrap:wrap}.cambar button{min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid #cbd5e1;background:#fff;font-size:14px}.cambar button.on{background:#0f172a;color:#fff;border-color:#0f172a}
 #dnCamBox{scroll-margin-top:6px}
+#camWarn{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;text-align:center;color:#fff;background:rgba(185,28,28,.9);border-radius:8px;padding:4px 8px;font-size:17px;line-height:1.2;font-weight:800;animation:warnblink .6s steps(2,start) infinite;pointer-events:none}@keyframes warnblink{50%{opacity:.25}}
 #camMsg,#camMsg2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
 .res{border-radius:12px;padding:16px;margin:10px 0;text-align:center;background:#e2e8f0;color:#334155}
 .res.ok{background:#16a34a;color:#fff}.res.warn{background:#f59e0b;color:#1c1917}.res.bad{background:#dc2626;color:#fff}
@@ -214,7 +215,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-br
   <section id="v-dn" class="view">
     <div class="chips" id="dnSw"></div>
     <div id="dnInfo"></div>
-    <div id="dnCamBox" hidden><div class="cam"><video id="vid2" playsinline muted autoplay></video><div class="reticle"></div><div id="camMsg2"></div></div><div class="cambar"><span class="muted">Khung:</span><button data-scf="nho">Nhỏ</button><button data-scf="vua">Vừa</button><button data-scf="lon">Lớn</button><button data-scmute="1" id="scMute">🔊</button><button data-torch="1" id="scTorch" hidden>🔦</button><button data-dnoff="1" style="background:#dc2626;color:#fff;border-color:#dc2626">✕ Tắt camera</button></div><div class="muted" style="text-align:center;margin:4px 0">Đưa mã QR dán ở sạp vào khung</div></div>
+    <div id="dnCamBox" hidden><div class="cam"><video id="vid2" playsinline muted autoplay></video><div class="reticle"></div><div id="camMsg2"></div><div id="camWarn" hidden></div></div><div class="cambar"><span class="muted">Khung:</span><button data-scf="nho">Nhỏ</button><button data-scf="vua">Vừa</button><button data-scf="lon">Lớn</button><button data-scmute="1" id="scMute">🔊</button><button data-torch="1" id="scTorch" hidden>🔦</button><button data-dnoff="1" style="background:#dc2626;color:#fff;border-color:#dc2626">✕ Tắt camera</button></div></div>
     <div id="dnPick" hidden></div>
     <div><button id="dnScan" class="fab">📷 Quét mã sạp</button></div>
     <input id="dnQ" type="search" autocomplete="off" placeholder="🔍 Tìm theo tên hoặc mã KH" class="dsearch">
@@ -13166,7 +13167,7 @@ function scText(k){
     p.push(v)});
   return p.join(', ');
 }
-function scFrameF(){var f=scCfg().frame;return f==='nho'?0.4:f==='lon'?0.8:0.6}
+function scFrameF(){var f=scCfg().frame;return f==='nho'?0.4:f==='lon'?0.72:0.6}
 function scApplyUI(){
   var f=scCfg(),r=document.querySelector('#dnCamBox .reticle');
   if(r){var m=(1-scFrameF())/2*100;r.style.inset=m+'%'}
@@ -14219,7 +14220,7 @@ function dnTable(l,u){
   l.forEach(function(x,i){
     var bad=x.r&&x.use!=null&&(x.use<0||x.use>500),cls=!x.r?'un':(bad?'wn':'ok');
     if(x.use!=null){tk+=x.use;tm+=x.amt}n++;
-    body+='<tr class="'+cls+'"><td class="sl c">'+(i+1)+'</td>';
+    body+='<tr class="'+cls+'"><td class="sl c">'+(x.r?(x.r.wait?'<b>⏳</b>':'<b>✔</b>'):'')+(i+1)+'</td>';
     cols.forEach(function(c){
       var on=dnXOn(c[0]);
       if(!on){body+='<td class="off"></td>';return}
@@ -14286,7 +14287,7 @@ function dnScanSeen(r){
     if(!dnHitT)dnHitT=setTimeout(function(){dnHitT=null;dnHit=null;dnPend=null;dnLock=null;dnStop();dnPickShow('')},600);return}
   clearTimeout(dnHitT);dnHitT=null;
   var key,kind,msg='',k=null;
-  if(r.multi){key='multi';kind='err';msg='Có nhiều mã trong khung, hãy đưa gần mã cần quét'}
+  if(r.multi){key='multi';kind='err';msg='Có nhiều mã trong khung, đưa gần mã cần quét'}
   else if(r.small){dnHit=null;dnPend=null;dnLock=null;dnStop();dnPickShow('Đưa camera lại gần mã');
     dnHitT=setTimeout(function(){dnHitT=null;dnPickShow('')},600);return}
   else{
@@ -14339,9 +14340,9 @@ function dnPickShow(err){
       +(r?'<button class="btn dnread" data-dnx="done" style="flex:1.4;font-size:18px;padding:14px">ĐÃ ĐỌC RỒI</button>'
          :'<button class="btn green" data-dnx="pick" style="flex:1.4;font-size:18px;padding:14px">✔ CHỌN</button>')+'</div></div>';
   }else{
-    box.innerHTML='<div class="card" style="margin:6px 0;text-align:center;'+(err?'color:#dc2626':'')+'">'+(err||'Đưa mã QR vào giữa khung')+'</div>'
-      +'<div style="display:flex;gap:8px"><button class="btn sec" disabled style="flex:1;font-size:18px;padding:14px;opacity:.5">✕ HỦY</button><button class="btn green" disabled style="flex:1.4;font-size:18px;padding:14px;opacity:.5">✔ CHỌN</button></div>';
+    box.innerHTML='<div style="display:flex;gap:8px"><button class="btn sec" disabled style="flex:1;font-size:18px;padding:14px;opacity:.5">✕ HỦY</button><button class="btn green" disabled style="flex:1.4;font-size:18px;padding:14px;opacity:.5">✔ CHỌN</button></div>';
   }
+  var cw=$('#camWarn');if(cw){var wt=(!dnHit&&err)?err:'';cw.innerHTML=wt;cw.hidden=!wt}
 }
 
 /* nhập số */
@@ -15378,7 +15379,7 @@ $('#wKey').addEventListener('keydown',function(e){if(e.key==='Enter')$('#wOk').c
 })();
 window.__app={temCanvas:temCanvas,check:check,checkPlate:checkPlate,parsePayload:parsePayload,payload:payload,eom:eom,layout:layout,reminders:reminders,msgFor:msgFor,S:S,
   dnOpen:function(m,o){return dnOpen(m,o)},ocrRun:function(i){return ocrRun(i)},dnForm:function(){return dnForm},getDb:function(){return db},getMeta:function(){return meta},getCfg:function(){return cfg},getPending:function(){return pending},sync:sync,switchCho:switchCho,parseMoney:parseMoney,fmtMoney:fmtMoney,getMon:function(){return mon},dn:function(){return dn},dnQ:function(){return dnQ},buildXlsx:buildXlsx,dnReadXlsx:dnReadXlsx,dnParseCSV:dnParseCSV,dnMapRows:dnMapRows};
-var APP_VER='V1.7.1';
+var APP_VER='V1.7.2';
 (function(){
   var bar=document.getElementById('verBar'),txt=document.getElementById('verTxt'),btn=document.getElementById('sUpd'),lastChk=0,newV='';
   function paint(){
