@@ -21,9 +21,12 @@ header b{font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsi
 #choSel{max-width:42%;padding:6px 8px;border-radius:8px;border:0;background:#1e293b;color:#fff;font-size:14px}
 #chip{font-size:12px;background:#1e293b;border-radius:99px;padding:4px 10px;white-space:nowrap}
 #chip.ok{color:#86efac}#chip.off{color:#fcd34d}#chip.err{color:#fca5a5}
-main{flex:1;overflow:auto;padding:12px;padding-bottom:84px}
+main{flex:1;overflow:auto;padding:12px;padding-bottom:116px}
 .view{display:none;max-width:640px;margin:0 auto}.view.on{display:block}
-nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #cbd5e1;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #cbd5e1;display:flex}
+#verBar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#f1f5f9;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;display:flex;justify-content:center;align-items:center;gap:10px;height:26px;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box}
+#verBar button{border:0;background:none;color:#0369a1;font-weight:700;font-size:12px;padding:4px 8px}
+#verBar.new{background:#fef3c7;color:#92400e;font-weight:700}
 nav button{flex:1;border:0;background:none;padding:10px 0;font-size:11px;color:#475569;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button span{font-size:20px;line-height:1}
 .tile{display:flex;align-items:center;gap:16px;width:100%;border:0;border-radius:18px;padding:22px 20px;margin:0 0 14px;font-size:22px;font-weight:800;color:#fff;text-align:left;box-shadow:0 2px 8px rgba(0,0,0,.12)}
@@ -76,7 +79,7 @@ label{display:block;font-size:13px;color:#475569;margin:10px 0 4px}
 .muted{color:#64748b;font-size:14px}
 code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-break:break-all}
 #printArea{display:none}
-.fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:20;border:0;border-radius:16px;background:#0f766e;color:#fff;font-weight:700;font-size:16px;padding:16px 20px;box-shadow:0 4px 12px #0004}
+.fab{position:fixed;right:16px;bottom:calc(102px + env(safe-area-inset-bottom));z-index:20;border:0;border-radius:16px;background:#0f766e;color:#fff;font-weight:700;font-size:16px;padding:16px 20px;box-shadow:0 4px 12px #0004}
 .dmenu{border:0;background:none;font-size:28px;line-height:1;padding:4px 12px;color:#334155}
 .dmbox{position:absolute;right:0;top:40px;z-index:30;background:#fff;border-radius:12px;box-shadow:0 4px 16px #0003;min-width:230px;overflow:hidden}
 .dmbox button{display:block;width:100%;text-align:left;border:0;background:none;padding:14px 16px;font-size:16px;border-bottom:1px solid #f1f5f9}
@@ -84,7 +87,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-br
 .dprice{border:0;background:none;color:#0f766e;font-weight:700;font-size:15px}
 .dsearch{width:100%;padding:12px;border:1px solid #64748b;border-radius:6px;font-size:16px;margin:6px 0}
 #dnTot{text-align:left;font-size:14px;margin:6px 4px}
-#dnList{padding-bottom:90px}
+#dnList{padding-bottom:120px}
 .dt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:#fff;border-radius:0;border-bottom:1px solid #e2e8f0;padding:10px 6px;margin:0}
 .dt .dcir{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
 .dt.ok .dcir{background:#dcfce7;color:#166534}.dt.warn .dcir{background:#ffedd5;color:#ea580c}.dt.un .dcir{background:#e2e8f0;color:#64748b}
@@ -271,12 +274,6 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-br
       <div class="flex" style="margin-top:10px"><button id="sSave" class="btn">Lưu và đồng bộ</button></div>
       <div class="muted" id="sInfo" style="margin-top:8px"></div>
     </div>
-    <div class="card" id="sVerBox">
-      <b>Phiên bản app</b>
-      <div class="muted" id="sVer" style="margin-top:4px"></div>
-      <div class="flex" style="margin-top:8px"><button id="sUpd" class="btn sec">⟳ Cập nhật app</button></div>
-      <div class="muted" id="sUpdMsg" style="margin-top:6px"></div>
-    </div>
     <div class="card" id="sAdmBox" hidden>
       <b>Quản trị nhiều chợ</b>
       <div class="muted">Máy này dùng khóa của người quản lý: chọn chợ ở góc trên, hoặc vào Quản trị để thêm chợ, nhân viên.</div>
@@ -331,6 +328,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:5px;font-size:13px;word-br
   <button data-v="queue" data-m="tem"><span>🖨</span>Chờ in <i id="qBadge"></i></button>
   <button data-v="money" data-m="tem"><span>💰</span>Thu tiền</button>
 </nav>
+<div id="verBar"><span id="verTxt"></span><button id="sUpd">⟳ Cập nhật</button></div>
 <div id="dnModal" hidden><div id="dnMc"></div></div>
 <div id="toast"></div>
 <div id="printArea"></div>
@@ -14091,18 +14089,18 @@ function dnPickShow(err){
 /* nhập số */
 function dnOpen(ma,opt){
   var k=dn.d.khach.filter(function(x){return x.ma===ma})[0],ky=dnKy();if(!k||!ky)return;
-  var m=dnDocMap(),r=m[ma],can=ky.mo&&!meta.viewer&&(!r||r.wait||dnCan('sua_so')),u=dnU();
-  dnPhoto=null;dnForm={ma:ma,k:k,r:r,ky:ky,loop:!!(opt&&opt.loop)};
+  var m=dnDocMap(),r=m[ma],can=ky.mo&&!meta.viewer&&(!r||r.wait||dnCan('sua_so')),u=dnU(),scan=!!(opt&&opt.loop);
+  dnPhoto=null;dnForm={ma:ma,k:k,r:r,ky:ky,loop:scan};
   var h=dnInfoHtml(k,true)
     +'<div class="card" style="margin:10px 0 0">Chỉ số cũ: <b style="font-size:20px">'+fmtN(k.cu)+'</b> '+u.unit+(k.cuLuc?' <span class="muted">(đọc '+dmy(k.cuLuc)+')</span>':' <span class="muted">(số ban đầu)</span>')+'</div>';
   if(r)h+='<div class="card" style="margin:8px 0 0">Đã đọc: <b>'+fmtN(r.v)+'</b> lúc '+dmyhm(r.luc)+(r.nguoi?' · '+esc(r.nguoi):'')+(r.wait?' · ⏳ chờ gửi':'')+'</div>';
   if(r&&r.sua)h+='<div class="card" style="margin:8px 0 0;background:#fef9c3;border-color:#facc15">✎ Đã sửa từ <b>'+fmtN(r.sua.tu)+'</b> thành <b>'+fmtN(r.v)+'</b>, bởi '+esc(r.sua.nguoi||'?')+(r.sua.luc?' lúc '+dmyhm(r.sua.luc):'')+'</div>';
   h+='<div id="dnPh" style="margin-top:8px"></div>';
   if(can){
-    h+='<input type="file" id="dnFile" accept="image/*" capture="environment" hidden>'
+    if(scan)h+='<input type="file" id="dnFile" accept="image/*" capture="environment" hidden>'
       +'<div class="flex" style="margin-top:8px"><button class="btn sec" id="dnShot">📷 '+(r&&r.anh?'Chụp lại ảnh':'Chụp ảnh đồng hồ')+'</button></div>'
-      +'<div class="muted" style="margin-top:6px;font-size:13px">Mẹo: chụp thật gần, để màn hình LCD chiếm phần lớn khung hình.</div><div id="dnOcr" class="muted" style="margin-top:4px"></div>'
-      +'<label>Chỉ số mới ('+u.unit+')</label><input id="dnV" type="text" inputmode="decimal" autocomplete="off" value="'+(r?esc(String(r.v)):'')+'" style="font-size:26px;font-weight:700">'
+      +'<div class="muted" style="margin-top:6px;font-size:13px">Mẹo: chụp thật gần, để màn hình LCD chiếm phần lớn khung hình.</div><div id="dnOcr" class="muted" style="margin-top:4px"></div>';
+    h+='<label>Chỉ số mới ('+u.unit+')</label><input id="dnV" type="text" inputmode="decimal" autocomplete="off" value="'+(r?esc(String(r.v)):'')+'" style="font-size:26px;font-weight:700">'
       +'<div class="sum" id="dnCalc"></div><div id="dnWarn"></div>'
       +'<div class="flex"><button class="btn sec" data-dnx="close">Đóng</button><button class="btn green" id="dnSaveBtn">Lưu</button></div>'
       ;
@@ -14112,7 +14110,7 @@ function dnOpen(ma,opt){
   if(dnSuaOK())h+='<div style="margin-top:12px"><button class="btn sec sm" data-dnx="edit">✎ Sửa thông tin khách</button></div>';
   dnModal(h);
   dnPhShow();
-  if(can){dnCalc();if(!r){var fi=$('#dnFile');if(fi)try{fi.click()}catch(e){}}}
+  if(can){dnCalc();if(scan&&!r){var fi=$('#dnFile');if(fi)try{fi.click()}catch(e){}}}
 }
 function dnPhShow(){
   var el=$('#dnPh');if(!el||!dnForm)return;
@@ -14151,7 +14149,7 @@ function dnSave(){
   var v=pnum($('#dnV').value),k=dnForm.k,ky=dnForm.ky;
   if(v==null||v<0){toast('Nhập chỉ số mới (số)');return}
   if(v<k.cu&&!confirm('Số mới ('+fmtN(v)+') nhỏ hơn số cũ ('+fmtN(k.cu)+'). Công tơ quay vòng hoặc mới thay? Vẫn lưu?'))return;
-  if(!dnPhoto&&!(dnForm.r&&dnForm.r.anh)&&!confirm('Chưa chụp ảnh đồng hồ. Vẫn lưu không có ảnh?'))return;
+  if(dnForm.loop&&!dnPhoto&&!(dnForm.r&&dnForm.r.anh)&&!confirm('Chưa chụp ảnh đồng hồ. Vẫn lưu không có ảnh?'))return;
   var op={id:uid(),cho:cfg.cho,pin:pin,data:{loai:dn.loai,ky:ky.id,ma:k.ma,v:String(v),luc:new Date().toISOString(),anh:dnPhoto?dnPhoto.url.replace(/^data:image\/jpeg;base64,/,''):''}};
   $('#dnSaveBtn').disabled=true;
   dnqPut(op).then(function(){
@@ -15027,25 +15025,35 @@ $('#wKey').addEventListener('keydown',function(e){if(e.key==='Enter')$('#wOk').c
   history.replaceState(null,'',location.pathname+location.search);
 })();
 window.__app={temCanvas:temCanvas,check:check,checkPlate:checkPlate,parsePayload:parsePayload,payload:payload,eom:eom,layout:layout,reminders:reminders,msgFor:msgFor,S:S,
-  getDb:function(){return db},getMeta:function(){return meta},getCfg:function(){return cfg},getPending:function(){return pending},sync:sync,switchCho:switchCho,parseMoney:parseMoney,fmtMoney:fmtMoney,getMon:function(){return mon},dn:function(){return dn},dnQ:function(){return dnQ},buildXlsx:buildXlsx,dnReadXlsx:dnReadXlsx,dnParseCSV:dnParseCSV,dnMapRows:dnMapRows};
-var APP_VER='2026-12-31-c';
+  dnOpen:function(m,o){return dnOpen(m,o)},dnForm:function(){return dnForm},getDb:function(){return db},getMeta:function(){return meta},getCfg:function(){return cfg},getPending:function(){return pending},sync:sync,switchCho:switchCho,parseMoney:parseMoney,fmtMoney:fmtMoney,getMon:function(){return mon},dn:function(){return dn},dnQ:function(){return dnQ},buildXlsx:buildXlsx,dnReadXlsx:dnReadXlsx,dnParseCSV:dnParseCSV,dnMapRows:dnMapRows};
+var APP_VER='V1.4.0';
 (function(){
-  var v=document.getElementById('sVer');if(v)v.textContent='Bản '+APP_VER+(navigator.onLine?'':' · đang không có mạng');
+  var bar=document.getElementById('verBar'),txt=document.getElementById('verTxt'),btn=document.getElementById('sUpd'),lastChk=0,newV='';
+  function paint(){
+    if(newV){bar.className='new';txt.textContent='Có bản mới '+newV;btn.textContent='⟳ Cập nhật ngay'}
+    else{bar.className='';txt.textContent=APP_VER+(navigator.onLine?'':' · không có mạng');btn.textContent='⟳ Cập nhật'}
+  }
   function latest(){return fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=/var APP_VER='([^']+)'/.exec(t);return m?m[1]:null})}
-  document.addEventListener('click',function(e){
-    if(!e.target.closest('#sUpd'))return;
-    var b=e.target.closest('#sUpd'),msg=document.getElementById('sUpdMsg');b.disabled=true;msg.textContent='Đang kiểm tra bản mới…';
+  function check(){
+    if(!navigator.onLine||Date.now()-lastChk<300000)return;lastChk=Date.now();
+    latest().then(function(nv){newV=(nv&&nv!==APP_VER)?nv:'';paint()}).catch(function(){});
+  }
+  paint();
+  btn.addEventListener('click',function(){
+    btn.disabled=true;txt.textContent='Đang kiểm tra bản mới…';
     latest().then(function(nv){
-      if(!nv)throw new Error('Không có mạng hoặc không tải được trang');
-      msg.textContent=(nv===APP_VER?'Đang là bản mới nhất ('+nv+'). Tải lại cho chắc…':'Có bản mới '+nv+'. Đang cập nhật…');
+      if(!nv)throw new Error('Không có mạng');
+      txt.textContent=nv===APP_VER?'Đang là bản mới nhất, tải lại…':'Đang cập nhật lên '+nv+'…';
       var p=[];
       if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
       if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
       return Promise.all(p);
     }).then(function(){setTimeout(function(){location.replace(location.pathname+'?v='+Date.now()+location.hash)},400)})
-    .catch(function(er){msg.textContent='Lỗi: '+(er.message||er);b.disabled=false});
+    .catch(function(er){txt.textContent='Lỗi: '+(er.message||er);btn.disabled=false;setTimeout(paint,3000)});
   });
-  if(navigator.onLine)setTimeout(function(){latest().then(function(nv){if(nv&&nv!==APP_VER){try{toast('Có bản app mới. Vào Cài đặt > Cập nhật app',7000)}catch(e){}}}).catch(function(){})},4000);
+  window.addEventListener('online',function(){lastChk=0;check();paint()});window.addEventListener('offline',paint);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
+  setTimeout(check,3000);
 })();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
 window.addEventListener('online',sync);
